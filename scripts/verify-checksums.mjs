@@ -25,6 +25,7 @@ export const REQUIRED_ARIA2_LICENSE_FILES = [
 export function verifyBundledAssets({
   rootDir = defaultRootDir,
   platform = process.platform,
+  statFile = (filePath) => fs.statSync(filePath),
   logger = console,
 } = {}) {
   const binDir = path.join(rootDir, 'resources', 'bin');
@@ -57,7 +58,7 @@ export function verifyBundledAssets({
       continue;
     }
 
-    const stat = fs.statSync(fullPath);
+    const stat = statFile(fullPath);
     if (typeof info.sizeBytes === 'number' && stat.size !== info.sizeBytes) {
       const msg = `SIZE MISMATCH: ${relPath} (expected ${info.sizeBytes}, got ${stat.size})`;
       logger.error(msg);
@@ -65,12 +66,13 @@ export function verifyBundledAssets({
       continue;
     }
 
+    let entryFailed = false;
     if (checkPosixExec && relPath.startsWith('linux/') && relPath.endsWith('aria2c')) {
       if ((stat.mode & 0o111) === 0) {
         const msg = `PERMISSION ERROR: ${relPath} is not executable (mode=${stat.mode.toString(8)})`;
         logger.error(msg);
         errors.push(msg);
-        continue;
+        entryFailed = true;
       }
     }
 
@@ -79,6 +81,10 @@ export function verifyBundledAssets({
       const msg = `CHECKSUM MISMATCH: ${relPath}\n  expected: ${info.sha256}\n  actual:   ${actualSha}`;
       logger.error(msg);
       errors.push(msg);
+      entryFailed = true;
+    }
+
+    if (entryFailed) {
       continue;
     }
 

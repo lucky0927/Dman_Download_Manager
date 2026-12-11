@@ -3,35 +3,37 @@
 ## 1. Project Overview
 - **Application Name**: DownloadHub
 - **Description**: High-performance, cross-platform desktop download manager built on Electron 33, React 18, Vite 6, TypeScript 5, Tailwind CSS 3, Zustand 5, and SQLite (`better-sqlite3`).
-- **Current Phase**: Phase 04B Completed + GitHub Actions Linux SUID Sandbox & Windows Checksum Fixes Verified Locally
+- **Current Phase**: Phase 04B Completed + Linux CI Passed (`48752203849`) + Windows Test Mode-Handling Fix Applied
 - **Target OS**: Linux (Ubuntu, Debian, Kali) & Windows (10/11)
 
 ---
 
 ## 2. GitHub Actions Linux SUID Sandbox & Windows Checksum Fixes
 
-### Confirmed CI Root Causes
-1. **Issue 1 — Linux Packaged Smoke Test (`exit code 133`)**:
-   - On GitHub Actions `ubuntu-24.04`, `apparmor_restrict_unprivileged_userns=1` blocks unprofiled Chromium binaries from initializing unprivileged user namespaces, even when `util-linux`'s `unshare --user true` exits `0` under its own Ubuntu AppArmor profile.
-   - Because `.github/workflows/package.yml` previously gated SUID configuration on `! unshare --user true`, `release/linux-unpacked/chrome-sandbox` stayed `mode=0755 uid=1001 gid=1001`, causing Chromium to abort in `setuid_sandbox_host.cc(163)` with `SIGTRAP` (`133`).
-2. **Issue 2 — Windows CI (`npm run verify:checksums` failure)**:
-   - `scripts/verify-checksums.mjs` checked POSIX execute bits (`(stat.mode & 0o111) === 0`) on `resources/bin/linux/aria2c` regardless of host OS. On `windows-latest`, NTFS/Node.js reports `mode=100666` (no POSIX execute bit), causing `PERMISSION ERROR: linux/aria2c is not executable (mode=100666)` and aborting `package:win`.
-   - Audited `scripts/verify-package.mjs` and `electron/services/download/aria2-manager.ts`: `aria2-manager.ts` already skips POSIX execute checks on `win32`; `scripts/verify-package.mjs` checks `linux-unpacked` / `.AppImage` execute bits cleanly when `process.platform !== 'win32'`.
+### Confirmed CI Results & Root Causes
+1. **Issue 1 — Linux Packaged Smoke Test (`exit code 133`) -> RESOLVED & PASSED IN GITHUB ACTIONS (`48752203849`)**:
+   - On GitHub Actions `ubuntu-24.04`, `apparmor_restrict_unprivileged_userns=1` blocks unprofiled Chromium binaries from initializing unprivileged user namespaces, even when `util-linux`'s `unshare --user true` exits `0` under its own AppArmor profile.
+   - Configuring `sudo chown root:root release/linux-unpacked/chrome-sandbox && sudo chmod 4755 release/linux-unpacked/chrome-sandbox` after `npm run verify:package` resolved the `SIGTRAP` (`133`) crash, and `Build & Verify Linux (AppImage + deb)` completed with `success` in run `48752203849`.
+2. **Issue 2 — Windows CI (`npm run verify:checksums` & `tests/phase04a-packaging.test.ts:193, 244`)**:
+   - **Checksums script**: `scripts/verify-checksums.mjs` now checks POSIX execute bits (`0o111`) on `linux/aria2c` only when `platform !== 'win32'`, while enforcing size, SHA-256 checksums for all 3 binaries, and all 4 GPL license files on all OSes.
+   - **Tests failure on `windows-latest` (`48752203849`)**: Even after making `verify-checksums.mjs` platform-aware, `tests/phase04a-packaging.test.ts:193` tested `verifyBundledAssets({ platform: 'linux' })` against bare `fs.statSync` on Windows NTFS (where `fs.chmodSync(..., 0o755)` is a no-op and files remain `mode=100666`), causing `PERMISSION ERROR: linux/aria2c is not executable (mode=100666)`. Additionally, `scripts/verify-checksums.mjs` previously executed `continue;` upon `PERMISSION ERROR`, skipping SHA-256 verification and causing line `244` (`CHECKSUM MISMATCH: linux/aria2c`) to fail on Windows.
 
 ### Changes Applied
-- `.github/workflows/package.yml`: In `Verify package contents & run headless smoke test` (after `npm run verify:package` and before `npm run smoke:linux`), unconditionally configure `sudo chown root:root release/linux-unpacked/chrome-sandbox && sudo chmod 4755 release/linux-unpacked/chrome-sandbox`, print `stat -c '%U:%G %a %n' release/linux-unpacked/chrome-sandbox`, and assert `root:4755` strictly within the ephemeral CI runner without disabling Chromium sandboxing.
-- `scripts/smoke-test-packaged.mjs`: Removed `SMOKE_NO_SANDBOX`, kept `--no-sandbox` completely disabled, added `ELECTRON_ENABLE_STACK_DUMPING=1`, captured `xvfb-run -e` logs, tracked child `exitCode` and `signal` directly, and clarified diagnostics so `unshare --user` (`util_linux_unshare_probe`) is never reported as proof that unprofiled Chromium can initialize user namespaces when `chrome-sandbox` is not `root:4755`.
-- `scripts/verify-checksums.mjs` & `scripts/verify-checksums.d.mts`: Refactored verification into `verifyBundledAssets({ rootDir, platform, logger })`, keeping SHA-256 + size + all 4 GPL license checks mandatory on both OSes while enforcing the POSIX execute-bit check on `linux/aria2c` only when `platform !== 'win32'`.
+- `.github/workflows/package.yml`: In `Verify package contents & run headless smoke test` (after `npm run verify:package` and before `npm run smoke:linux`), unconditionally configures `sudo chown root:root release/linux-unpacked/chrome-sandbox && sudo chmod 4755 release/linux-unpacked/chrome-sandbox`, prints `stat -c '%U:%G %a %n'`, and asserts `root:4755` strictly within the ephemeral CI runner without disabling Chromium sandboxing.
+- `scripts/smoke-test-packaged.mjs`: Removed `SMOKE_NO_SANDBOX`, kept `--no-sandbox` disabled, added `ELECTRON_ENABLE_STACK_DUMPING=1`, captured `xvfb-run -e` logs, tracked child `exitCode` and `signal`, and clarified diagnostics around `chrome-sandbox` permissions vs `util_linux_unshare_probe`.
+- `scripts/verify-checksums.mjs` & `scripts/verify-checksums.d.mts`: Refactored verification into `verifyBundledAssets({ rootDir, platform, statFile, logger })`, checking SHA-256 even if a permission error is recorded, keeping SHA-256 + size + all 4 GPL license checks mandatory on both OSes, and enforcing POSIX execute-bit checks on `linux/aria2c` only when `platform !== 'win32'`.
 - `scripts/verify-package.mjs`: Guarded `linux-unpacked/resources/bin/aria2c` and `.AppImage` POSIX `0o111` checks with `process.platform !== 'win32'`.
-- `tests/phase04a-packaging.test.ts`: Added real filesystem tests covering Linux execute-bit enforcement (`0o755` pass vs `0o644` rejection), Windows-compatible verification (`win32` passing on `0o644` `linux/aria2c` while hashing all 3 assets), tampered SHA-256 detection on `win32/aria2c.exe` & `linux/aria2c` on both OSes, and missing GPL license detection (`COPYING`, `SOURCE_AVAILABILITY.txt`).
+- `tests/phase04a-packaging.test.ts`: Used explicit `platform` and `statFile` injection in the fixture tests so Linux (`0o100755` pass vs `0o100644`/`0o100666` rejection), Windows (`0o100666` mode skipping POSIX execute check while verifying SHA-256 of all 3 binaries), tampered SHA-256 detection, and missing GPL license checks run identically on both Linux and Windows hosts.
 
 ### Verification Results
-- **Linux Local Verification** (all executed after final code/test edits, exit code `0`):
-  - `npm ci` (`654` packages), `npm run rebuild:electron` (`✔ Rebuild Complete`), `npx tsc --noEmit` (`0` errors), `npm test` (`15` test files / `88` tests passed in `25.04s`), `npm run build` (`dist/index.html`, `dist-electron/main/index.js`, `dist-electron/preload/index.js`), `npm run verify:checksums` (`3` assets + GPL files verified), `CI=true GITHUB_ACTIONS=true npm run package:linux` (`DownloadHub-1.0.0.AppImage` `111.9 MB` + `downloadhub_1.0.0_amd64.deb`), `npm run verify:package`, `stat -c '%U:%G %a %n' release/linux-unpacked/chrome-sandbox` (`ravana:ravana 755` locally because `sudo -n true` prompts for password; `unprivileged_userns_clone=1` allows sandboxed `smoke:linux` locally), and `npm run smoke:linux` (`Smoke 1/2` fresh `[1,2,3,4,5]` + `131072 B` SHA-256 download + `Smoke 2/2` v5 DB preservation).
-- **Remote GitHub Actions Status & Remaining Blockers**:
-  - **GitHub Linux (`ubuntu-24.04`)**: Fix in `.github/workflows/package.yml` (`root:4755` `chrome-sandbox`) is not yet executed on GitHub Actions until these changes are committed and pushed.
-  - **GitHub Windows (`windows-latest`)**: `npm run package:win` and the Windows GitHub Actions workflow are not executed locally on this Linux host and still require pushing to confirm green execution on `windows-latest`.
-  - **AppImage on Ubuntu 24.04**: Direct AppImage execution remains subject to Ubuntu 24.04 FUSE (`libfuse2`) / userns AppArmor constraints (whereas `.deb` `postinst` handles SUID `chrome-sandbox`).
+- **Linux Local Verification** (after latest code/test edits, exit code `0`):
+  - `npm run verify:checksums` -> `3` assets + GPL license files verified (`OK`).
+  - `npx tsc --noEmit` -> `0` TypeScript errors.
+  - `npm test` -> `Test Files  15 passed (15)`, `Tests  88 passed (88)` (`23.81s`).
+  - `npm run build` -> built `dist/index.html`, `dist-electron/main/index.js`, `dist-electron/preload/index.js`.
+  - `npm run verify:package` -> verified unpacked `linux-unpacked`, `.deb`, and `.AppImage` from prior package build (`1562`); see below for push/remote status.
+- **GitHub Actions Linux (`ubuntu-24.04`)**: Run `48752203849` (`4be2a858`) PASSED (`Build & Verify Linux (AppImage + deb)` -> `success`).
+- **GitHub Actions Windows (`windows-latest`)**: `npm run package:win` cannot run natively on Linux (`wine` absent); awaiting push + `windows-latest` job completion to verify NSIS packaging and `verify:package` remotely.
 
 ### GitHub Actions Cross-Platform Packaging & Test Fixes (Prior Run)
 - **Root Causes Diagnosed**:

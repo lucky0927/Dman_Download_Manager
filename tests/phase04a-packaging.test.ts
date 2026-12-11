@@ -180,38 +180,50 @@ describe('Phase 04A - Packaged Runtime Path Resolution & Assets', () => {
     return { binDir, licDir, manifestFiles };
   }
 
+  function statWithLinuxBinaryMode(linuxBinaryPath: string, mode: number) {
+    return (filePath: string) => {
+      const realStat = fs.statSync(filePath);
+      if (path.resolve(filePath) === path.resolve(linuxBinaryPath)) {
+        return { size: realStat.size, mode };
+      }
+      return realStat;
+    };
+  }
+
   it('enforces Linux execute permission on linux/aria2c while allowing Windows non-POSIX mode checks', () => {
     const silentLogger = { log: () => {}, error: () => {} };
     const { binDir } = createChecksumBundleFixture(tmpDir, { linuxMode: 0o755 });
+    const linuxAria2 = path.join(binDir, 'linux', 'aria2c');
 
-    // Linux host with 0o755 executable passes
+    // Linux branch with executable mode passes regardless of host OS filesystem
     const linuxValid = verifyBundledAssets({
       rootDir: tmpDir,
       platform: 'linux',
+      statFile: statWithLinuxBinaryMode(linuxAria2, 0o100755),
       logger: silentLogger,
     });
     expect(linuxValid).toEqual({ ok: true, verifiedCount: 3, errors: [] });
 
-    // Drop POSIX execute bit on linux/aria2c (simulating mode 100644 / Windows 100666)
-    const linuxAria2 = path.join(binDir, 'linux', 'aria2c');
+    // Linux branch strictly rejects non-executable mode (100644 / Windows-style 100666)
+    for (const nonExecMode of [0o100644, 0o100666]) {
+      const linuxNonExec = verifyBundledAssets({
+        rootDir: tmpDir,
+        platform: 'linux',
+        statFile: statWithLinuxBinaryMode(linuxAria2, nonExecMode),
+        logger: silentLogger,
+      });
+      expect(linuxNonExec.ok).toBe(false);
+      expect(linuxNonExec.errors.some((e) => e.includes('PERMISSION ERROR: linux/aria2c is not executable'))).toBe(
+        true
+      );
+    }
+
+    // Windows branch skips only the POSIX execute-bit check on linux/aria2c while hashing all 3 files
     fs.chmodSync(linuxAria2, 0o644);
-    expect(fs.statSync(linuxAria2).mode & 0o111).toBe(0);
-
-    // Linux must still strictly reject non-executable linux/aria2c
-    const linuxNonExec = verifyBundledAssets({
-      rootDir: tmpDir,
-      platform: 'linux',
-      logger: silentLogger,
-    });
-    expect(linuxNonExec.ok).toBe(false);
-    expect(linuxNonExec.errors.some((e) => e.includes('PERMISSION ERROR: linux/aria2c is not executable'))).toBe(
-      true
-    );
-
-    // Windows must still verify SHA-256 checksums of all 3 files without failing on missing POSIX mode bits
     const winResult = verifyBundledAssets({
       rootDir: tmpDir,
       platform: 'win32',
+      statFile: statWithLinuxBinaryMode(linuxAria2, 0o100666),
       logger: silentLogger,
     });
     expect(winResult).toEqual({ ok: true, verifiedCount: 3, errors: [] });
@@ -231,31 +243,44 @@ describe('Phase 04A - Packaged Runtime Path Resolution & Assets', () => {
     const linuxBytes = fs.readFileSync(linuxBin);
     linuxBytes[linuxBytes.length - 1] ^= 0xff;
     fs.writeFileSync(linuxBin, linuxBytes);
-    fs.chmodSync(linuxBin, 0o755);
 
-    for (const platform of ['linux', 'win32'] as const) {
-      const res = verifyBundledAssets({
-        rootDir: tmpDir,
-        platform,
-        logger: silentLogger,
-      });
-      expect(res.ok).toBe(false);
-      expect(res.errors.some((e) => e.includes('CHECKSUM MISMATCH: win32/aria2c.exe'))).toBe(true);
-      expect(res.errors.some((e) => e.includes('CHECKSUM MISMATCH: linux/aria2c'))).toBe(true);
-    }
+    const linuxRes = verifyBundledAssets({
+      rootDir: tmpDir,
+      platform: 'linux',
+      statFile: statWithLinuxBinaryMode(linuxBin, 0o100755),
+      logger: silentLogger,
+    });
+    expect(linuxRes.ok).toBe(false);
+    expect(linuxRes.errors.some((e) => e.includes('CHECKSUM MISMATCH: win32/aria2c.exe'))).toBe(true);
+    expect(linuxRes.errors.some((e) => e.includes('CHECKSUM MISMATCH: linux/aria2c'))).toBe(true);
+
+    const winRes = verifyBundledAssets({
+      rootDir: tmpDir,
+      platform: 'win32',
+      statFile: statWithLinuxBinaryMode(linuxBin, 0o100666),
+      logger: silentLogger,
+    });
+    expect(winRes.ok).toBe(false);
+    expect(winRes.errors.some((e) => e.includes('CHECKSUM MISMATCH: win32/aria2c.exe'))).toBe(true);
+    expect(winRes.errors.some((e) => e.includes('CHECKSUM MISMATCH: linux/aria2c'))).toBe(true);
   });
 
   it('fails verification when any required aria2 GPL license file is missing', () => {
     const silentLogger = { log: () => {}, error: () => {} };
-    const { licDir } = createChecksumBundleFixture(tmpDir, { linuxMode: 0o755 });
+    const { binDir, licDir } = createChecksumBundleFixture(tmpDir, { linuxMode: 0o755 });
+    const linuxBin = path.join(binDir, 'linux', 'aria2c');
 
     fs.rmSync(path.join(licDir, 'COPYING'));
     fs.rmSync(path.join(licDir, 'SOURCE_AVAILABILITY.txt'));
 
-    for (const platform of ['linux', 'win32'] as const) {
+    for (const [platform, mode] of [
+      ['linux', 0o100755],
+      ['win32', 0o100666],
+    ] as const) {
       const res = verifyBundledAssets({
         rootDir: tmpDir,
         platform,
+        statFile: statWithLinuxBinaryMode(linuxBin, mode),
         logger: silentLogger,
       });
       expect(res.ok).toBe(false);
