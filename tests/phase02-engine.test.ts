@@ -63,13 +63,19 @@ describe('Phase 02 SQLite Database, Migrations & Foreign Keys', () => {
   let tmpDir: string;
 
   beforeEach(() => {
+    db = undefined as unknown as DatabaseService;
+    tmpDir = '';
     tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'downloadhub-db-'));
     db = new DatabaseService(':memory:');
   });
 
   afterEach(() => {
-    db.close();
-    fs.rmSync(tmpDir, { recursive: true, force: true });
+    (db as DatabaseService | undefined)?.close();
+    db = undefined as unknown as DatabaseService;
+    if (tmpDir) {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+      tmpDir = '';
+    }
   });
 
   it('applies migrations and seeds categories and local profile only once', () => {
@@ -302,6 +308,9 @@ describe('Phase 02 DownloadService & Queue Manager (Mocked aria2 RPC)', () => {
   let mockManager: Aria2Manager;
 
   beforeEach(() => {
+    db = undefined as unknown as DatabaseService;
+    service = undefined as unknown as DownloadService;
+    tmpDir = '';
     tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'downloadhub-svc-'));
     db = new DatabaseService(':memory:');
     mockTasks = new Map();
@@ -415,9 +424,14 @@ describe('Phase 02 DownloadService & Queue Manager (Mocked aria2 RPC)', () => {
   });
 
   afterEach(async () => {
-    await service.stop();
-    db.close();
-    fs.rmSync(tmpDir, { recursive: true, force: true });
+    await (service as DownloadService | undefined)?.stop();
+    service = undefined as unknown as DownloadService;
+    (db as DatabaseService | undefined)?.close();
+    db = undefined as unknown as DatabaseService;
+    if (tmpDir) {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+      tmpDir = '';
+    }
   });
 
   it('adds, pauses, resumes, cancels, and retries downloads cleanly', async () => {

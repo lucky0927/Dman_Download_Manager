@@ -3,12 +3,20 @@
 ## 1. Project Overview
 - **Application Name**: DownloadHub
 - **Description**: High-performance, cross-platform desktop download manager built on Electron 33, React 18, Vite 6, TypeScript 5, Tailwind CSS 3, Zustand 5, and SQLite (`better-sqlite3`).
-- **Current Phase**: Phase 04B Completed (Final Release Validation, Linux Desktop Verification & Branding Specification)
+- **Current Phase**: Phase 04B Completed + GitHub Actions Electron 33 Native SQLite Fix Verified
 - **Target OS**: Linux (Ubuntu, Debian, Kali) & Windows (10/11)
 
 ---
 
-## 2. Phase 04B Release Validation & Branding
+## 2. CI Native SQLite ABI Fix & Phase 04B Release Validation
+
+### GitHub Actions Native SQLite Fix
+- **Root Cause**: `.github/workflows/package.yml` previously ran `npm test` (inside Electron `33.4.11`, ABI `NODE_MODULE_VERSION 130`) immediately after `npm ci` (under Node.js 22, ABI `NODE_MODULE_VERSION 127`) without first running `npm run rebuild:electron`. Additionally, `package.json` `"test"` used POSIX inline env assignment (`ELECTRON_RUN_AS_NODE=1 ./node_modules/.bin/electron ...`), which is incompatible with Windows PowerShell/cmd runners, and `tests/phase02-engine.test.ts` called `db.close()` / `service.stop()` unconditionally in `afterEach` if `DatabaseService` threw during `beforeEach`.
+- **Changes Applied**:
+  - `.github/workflows/package.yml`: Added `npm run rebuild:electron` (`Rebuild native modules for Electron 33`) right after `npm ci` in BOTH `linux` (`ubuntu-24.04`) and `windows` (`windows-latest`) jobs, and added `build-essential python3` to the `ubuntu-24.04` prerequisite install step.
+  - `scripts/run-vitest.mjs` & `package.json`: Added cross-platform Vitest launcher invoking `electron` (`33.4.11`) with `ELECTRON_RUN_AS_NODE=1`, updating `test` and `test:watch` cleanly for Linux and Windows without changing dependencies or `rebuild:electron`.
+  - `tests/phase02-engine.test.ts`: Made `afterEach` teardown null-safe (`(db as DatabaseService | undefined)?.close()`, `(service as DownloadService | undefined)?.stop()`, `tmpDir` check) so initialization errors surface directly without masking them with secondary `TypeError` failures.
+- **Verified CI Simulation (`npm ci && npm run rebuild:electron && npx tsc --noEmit && npm test && npm run build && npm run package:linux && npm run verify:package && npm run smoke:linux`)**: Exited with code 0 (`better-sqlite3` rebuilt cleanly for Electron `33.4.11`, 15 test files / 85 tests passed, packaging and smoke tests passed). Note: `windows` job on `windows-latest` cannot be executed locally on this Linux host and must run in GitHub Actions.
 
 ### Summary of Release Checks & Changes
 1. **Windows Packaging Configuration Audit**:
