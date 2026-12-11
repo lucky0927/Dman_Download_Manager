@@ -1,8 +1,13 @@
 // @vitest-environment node
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import {
+  REQUIRED_ARIA2_LICENSE_FILES,
+  verifyBundledAssets,
+} from '../scripts/verify-checksums.mjs';
 import {
   extractInitialDownloadArgs,
   resolveAppWindowIconPath,
@@ -122,5 +127,142 @@ describe('Phase 04A - Packaged Runtime Path Resolution & Assets', () => {
     expect(Object.keys(manifest.files)).toEqual(
       expect.arrayContaining(['linux/aria2c', 'linux/libaria2.so.0', 'win32/aria2c.exe'])
     );
+
+    const silentLogger = { log: () => {}, error: () => {} };
+    const hostResult = verifyBundledAssets({
+      rootDir: process.cwd(),
+      platform: process.platform,
+      logger: silentLogger,
+    });
+    expect(hostResult).toEqual({ ok: true, verifiedCount: 3, errors: [] });
+
+    const winCompatResult = verifyBundledAssets({
+      rootDir: process.cwd(),
+      platform: 'win32',
+      logger: silentLogger,
+    });
+    expect(winCompatResult).toEqual({ ok: true, verifiedCount: 3, errors: [] });
+  });
+
+  function createChecksumBundleFixture(baseDir: string, options: { linuxMode?: number } = {}) {
+    const binDir = path.join(baseDir, 'resources', 'bin');
+    const licDir = path.join(baseDir, 'resources', 'licenses', 'aria2');
+    fs.mkdirSync(path.join(binDir, 'linux'), { recursive: true });
+    fs.mkdirSync(path.join(binDir, 'win32'), { recursive: true });
+    fs.mkdirSync(licDir, { recursive: true });
+
+    const fixtures: Record<string, Buffer> = {
+      'linux/aria2c': Buffer.from('#!/bin/sh\necho aria2c-linux-test\n'),
+      'linux/libaria2.so.0': Buffer.from('ELF-libaria2-test-payload'),
+      'win32/aria2c.exe': Buffer.from('MZ-aria2c-win32-test-payload'),
+    };
+
+    const manifestFiles: Record<string, { sha256: string; sizeBytes: number }> = {};
+    for (const [relPath, content] of Object.entries(fixtures)) {
+      const target = path.join(binDir, relPath);
+      fs.writeFileSync(target, content);
+      manifestFiles[relPath] = {
+        sha256: crypto.createHash('sha256').update(content).digest('hex'),
+        sizeBytes: content.length,
+      };
+    }
+
+    fs.chmodSync(path.join(binDir, 'linux', 'aria2c'), options.linuxMode ?? 0o755);
+    fs.writeFileSync(
+      path.join(binDir, 'checksums.json'),
+      JSON.stringify({ aria2Version: '1.37.0', files: manifestFiles }, null, 2)
+    );
+
+    for (const lic of REQUIRED_ARIA2_LICENSE_FILES) {
+      fs.writeFileSync(path.join(licDir, lic), `License fixture: ${lic}\n`);
+    }
+
+    return { binDir, licDir, manifestFiles };
+  }
+
+  it('enforces Linux execute permission on linux/aria2c while allowing Windows non-POSIX mode checks', () => {
+    const silentLogger = { log: () => {}, error: () => {} };
+    const { binDir } = createChecksumBundleFixture(tmpDir, { linuxMode: 0o755 });
+
+    // Linux host with 0o755 executable passes
+    const linuxValid = verifyBundledAssets({
+      rootDir: tmpDir,
+      platform: 'linux',
+      logger: silentLogger,
+    });
+    expect(linuxValid).toEqual({ ok: true, verifiedCount: 3, errors: [] });
+
+    // Drop POSIX execute bit on linux/aria2c (simulating mode 100644 / Windows 100666)
+    const linuxAria2 = path.join(binDir, 'linux', 'aria2c');
+    fs.chmodSync(linuxAria2, 0o644);
+    expect(fs.statSync(linuxAria2).mode & 0o111).toBe(0);
+
+    // Linux must still strictly reject non-executable linux/aria2c
+    const linuxNonExec = verifyBundledAssets({
+      rootDir: tmpDir,
+      platform: 'linux',
+      logger: silentLogger,
+    });
+    expect(linuxNonExec.ok).toBe(false);
+    expect(linuxNonExec.errors.some((e) => e.includes('PERMISSION ERROR: linux/aria2c is not executable'))).toBe(
+      true
+    );
+
+    // Windows must still verify SHA-256 checksums of all 3 files without failing on missing POSIX mode bits
+    const winResult = verifyBundledAssets({
+      rootDir: tmpDir,
+      platform: 'win32',
+      logger: silentLogger,
+    });
+    expect(winResult).toEqual({ ok: true, verifiedCount: 3, errors: [] });
+  });
+
+  it('detects genuinely corrupted SHA-256 checksums for aria2c.exe and linux/aria2c on both OSes', () => {
+    const silentLogger = { log: () => {}, error: () => {} };
+    const { binDir } = createChecksumBundleFixture(tmpDir, { linuxMode: 0o755 });
+
+    // Mutate bytes keeping exact same length so SHA-256 verification itself catches tampering
+    const winExe = path.join(binDir, 'win32', 'aria2c.exe');
+    const winBytes = fs.readFileSync(winExe);
+    winBytes[winBytes.length - 1] ^= 0xff;
+    fs.writeFileSync(winExe, winBytes);
+
+    const linuxBin = path.join(binDir, 'linux', 'aria2c');
+    const linuxBytes = fs.readFileSync(linuxBin);
+    linuxBytes[linuxBytes.length - 1] ^= 0xff;
+    fs.writeFileSync(linuxBin, linuxBytes);
+    fs.chmodSync(linuxBin, 0o755);
+
+    for (const platform of ['linux', 'win32'] as const) {
+      const res = verifyBundledAssets({
+        rootDir: tmpDir,
+        platform,
+        logger: silentLogger,
+      });
+      expect(res.ok).toBe(false);
+      expect(res.errors.some((e) => e.includes('CHECKSUM MISMATCH: win32/aria2c.exe'))).toBe(true);
+      expect(res.errors.some((e) => e.includes('CHECKSUM MISMATCH: linux/aria2c'))).toBe(true);
+    }
+  });
+
+  it('fails verification when any required aria2 GPL license file is missing', () => {
+    const silentLogger = { log: () => {}, error: () => {} };
+    const { licDir } = createChecksumBundleFixture(tmpDir, { linuxMode: 0o755 });
+
+    fs.rmSync(path.join(licDir, 'COPYING'));
+    fs.rmSync(path.join(licDir, 'SOURCE_AVAILABILITY.txt'));
+
+    for (const platform of ['linux', 'win32'] as const) {
+      const res = verifyBundledAssets({
+        rootDir: tmpDir,
+        platform,
+        logger: silentLogger,
+      });
+      expect(res.ok).toBe(false);
+      expect(res.errors.some((e) => e.includes('MISSING LICENSE FILE') && e.includes('COPYING'))).toBe(true);
+      expect(
+        res.errors.some((e) => e.includes('MISSING LICENSE FILE') && e.includes('SOURCE_AVAILABILITY.txt'))
+      ).toBe(true);
+    }
   });
 });

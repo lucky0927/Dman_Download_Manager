@@ -42,14 +42,14 @@ function collectEnvironmentDiagnostics() {
     sandboxStat = `mode=${modeOctal} uid=${st.uid} gid=${st.gid}`;
   }
 
-  let usernsCheck = 'unavailable';
+  let unshareProbe = 'not-probed';
   if (process.platform === 'linux') {
     const probe = spawnSync('unshare', ['--user', 'true'], { encoding: 'utf8' });
     if (probe.error) {
-      usernsCheck = `error=${probe.error.message}`;
+      unshareProbe = `error=${probe.error.message}`;
     } else {
       const errText = (probe.stderr || '').trim();
-      usernsCheck = `exit=${probe.status}${errText ? ` (${errText})` : ''}`;
+      unshareProbe = `exit=${probe.status}${errText ? ` (${errText})` : ''}`;
     }
   }
 
@@ -60,7 +60,7 @@ function collectEnvironmentDiagnostics() {
     gid: process.getgid ? process.getgid() : 'n/a',
     display: process.env.DISPLAY || '(unset)',
     sandboxHelper: sandboxStat,
-    unshareUser: usernsCheck,
+    unshareProbe,
     apparmorRestrictUserns: readOptionalSysctl('/proc/sys/kernel/apparmor_restrict_unprivileged_userns'),
     unprivilegedUsernsClone: readOptionalSysctl('/proc/sys/kernel/unprivileged_userns_clone'),
   };
@@ -71,17 +71,18 @@ function formatEarlyExitDiagnostics(label, exitState, commandInfo, logs, envDiag
     `${label} exited early (code=${exitState.code}, signal=${exitState.signal ?? 'none'})`,
     `Command: ${commandInfo.cmd} ${commandInfo.args.join(' ')}`,
     `Environment: platform=${envDiag.platform} kernel=${envDiag.kernel} uid=${envDiag.uid} gid=${envDiag.gid} DISPLAY=${envDiag.display}`,
-    `Sandbox: chrome-sandbox=[${envDiag.sandboxHelper}] unshare=[${envDiag.unshareUser}] apparmor_restrict_unprivileged_userns=${envDiag.apparmorRestrictUserns} unprivileged_userns_clone=${envDiag.unprivilegedUsernsClone}`,
+    `Sandbox: chrome-sandbox=[${envDiag.sandboxHelper}] apparmor_restrict_unprivileged_userns=${envDiag.apparmorRestrictUserns} unprivileged_userns_clone=${envDiag.unprivilegedUsernsClone} util_linux_unshare_probe=[${envDiag.unshareProbe}]`,
   ];
 
   const combined = `${logs.stderr}\n${logs.stdout}`;
   if (
     exitState.code === 133 ||
     combined.includes('chrome-sandbox') ||
-    combined.includes('No usable sandbox')
+    combined.includes('No usable sandbox') ||
+    combined.includes('setuid_sandbox_host')
   ) {
     sections.push(
-      'Diagnosis: Chromium exited with SIGTRAP (133) because neither unprivileged user namespaces nor a root-owned SUID chrome-sandbox (mode 4755) is available.'
+      `Diagnosis: Chromium aborted with SIGTRAP (133) while initializing its sandbox (chrome-sandbox=${envDiag.sandboxHelper}, apparmor_restrict_unprivileged_userns=${envDiag.apparmorRestrictUserns}). Note: util-linux 'unshare --user' (${envDiag.unshareProbe}) does not prove an unprofiled Chromium binary can initialize its namespace sandbox; when Chromium falls back to SUID chrome-sandbox, it requires root ownership and mode 4755.`
     );
   }
 
@@ -249,7 +250,7 @@ async function run() {
     const launchFlags = ['--disable-gpu'];
 
     console.log(
-      `[Smoke] Environment: ${envDiag.platform} kernel=${envDiag.kernel} chrome-sandbox=[${envDiag.sandboxHelper}] unshare=[${envDiag.unshareUser}] apparmor_restrict_unprivileged_userns=${envDiag.apparmorRestrictUserns}`
+      `[Smoke] Environment: ${envDiag.platform} kernel=${envDiag.kernel} chrome-sandbox=[${envDiag.sandboxHelper}] apparmor_restrict_unprivileged_userns=${envDiag.apparmorRestrictUserns} unprivileged_userns_clone=${envDiag.unprivilegedUsernsClone} util_linux_unshare_probe=[${envDiag.unshareProbe}]`
     );
     console.log(`[Smoke 1/2] Launching packaged binary on fresh userData=${userDataFresh}`);
     freshProc = launchPackagedApp(

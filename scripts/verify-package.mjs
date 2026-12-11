@@ -61,7 +61,7 @@ if (fs.existsSync(linuxUnpacked)) {
   const aria2Bin = path.join(resDir, 'bin', 'aria2c');
   assertExists(aria2Bin, 'packaged Linux aria2c binary');
   const stat = fs.statSync(aria2Bin);
-  if ((stat.mode & 0o111) === 0) {
+  if (process.platform !== 'win32' && (stat.mode & 0o111) === 0) {
     throw new Error(`Packaged Linux aria2c is not executable: ${aria2Bin}`);
   }
   const actualSha = sha256(aria2Bin);
@@ -109,7 +109,7 @@ if (fs.existsSync(linuxUnpacked)) {
   for (const img of appImages) {
     const imgPath = path.join(releaseDir, img);
     const st = fs.statSync(imgPath);
-    if (st.size < 10_000_000 || (st.mode & 0o111) === 0) {
+    if (st.size < 10_000_000 || (process.platform !== 'win32' && (st.mode & 0o111) === 0)) {
       throw new Error(`Invalid or non-executable AppImage: ${imgPath}`);
     }
     console.log(`OK: Verified AppImage ${img} (${(st.size / (1024 * 1024)).toFixed(1)} MB)`);

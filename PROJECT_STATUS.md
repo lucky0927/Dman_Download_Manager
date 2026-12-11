@@ -3,39 +3,35 @@
 ## 1. Project Overview
 - **Application Name**: DownloadHub
 - **Description**: High-performance, cross-platform desktop download manager built on Electron 33, React 18, Vite 6, TypeScript 5, Tailwind CSS 3, Zustand 5, and SQLite (`better-sqlite3`).
-- **Current Phase**: Phase 04B Completed + Linux CI Smoke Test Sandbox Fix (Exit Code 133) Verified
+- **Current Phase**: Phase 04B Completed + GitHub Actions Linux SUID Sandbox & Windows Checksum Fixes Verified Locally
 - **Target OS**: Linux (Ubuntu, Debian, Kali) & Windows (10/11)
 
 ---
 
-## 2. Linux GitHub Actions Smoke Test Fix (Exit Code 133) & CI Packaging Status
+## 2. GitHub Actions Linux SUID Sandbox & Windows Checksum Fixes
 
-### Linux Smoke Test Sandbox Failure (`npm run smoke:linux` Exit Code 133)
-- **Root Cause**:
-  - On GitHub Actions `ubuntu-24.04` (`runs-on: ubuntu-24.04`), Ubuntu 24.04 enables AppArmor restriction on unprivileged user namespaces (`kernel.apparmor_restrict_unprivileged_userns = 1`).
-  - `release/linux-unpacked/downloadhub` is launched directly by `scripts/smoke-test-packaged.mjs` under `xvfb-run`. In the unpacked output, `release/linux-unpacked/chrome-sandbox` is owned by the build user (`0755`), not `root:root` with mode `4755`.
-  - When unprivileged `CLONE_NEWUSER` returns `EPERM` and `chrome-sandbox` is not configured as SUID root, Electron 33.4.11 / Chromium aborts in `setuid_sandbox_host.cc(163)` (`The SUID sandbox helper binary was found, but is not configured correctly...`) with `SIGTRAP` (`128 + 5`), which `xvfb-run` propagates as exit code `133`.
-  - Locally on Kali (`7.2.15+kali-amd64`), `unshare --user true` succeeds (`exit 0`), so the crash did not trigger without simulating restricted `userns`. Reproducing the Ubuntu 24.04 restriction locally with a temporary seccomp-BPF wrapper returning `EPERM` for `CLONE_NEWUSER` reproduced the exact `code=133` failure and `FATAL:setuid_sandbox_host.cc(163)` output.
-- **Changes Applied**:
-  - `.github/workflows/package.yml`: In the `Verify package contents & run headless smoke test` step (after `npm run verify:package` and before `npm run smoke:linux`), when `unshare --user true` fails, CI sets `sudo chown root:root release/linux-unpacked/chrome-sandbox && sudo chmod 4755 release/linux-unpacked/chrome-sandbox`. This mirrors the `.deb` package's `postinst` behavior so Chromium runs with its real OS SUID sandbox on Ubuntu 24.04.
-  - `scripts/smoke-test-packaged.mjs`: Added `ELECTRON_ENABLE_STACK_DUMPING=1`, captured `xvfb-run -e <errFile>`, tracked child `exitCode` and `signal` directly via `child.once('exit', ...)` (catching early clean or signaled exits immediately), added upfront and failure-time diagnostics (`chrome-sandbox` mode/uid/gid, `unshare --user true`, AppArmor/kernel userns sysctls, `DISPLAY`, complete `stdout`, `stderr`, and `xvfb` stderr), and removed the unused `SMOKE_NO_SANDBOX` bypass block so Chromium sandboxing stays strictly enforced during smoke runs.
-- **Security Implications**:
-  - Chromium OS sandboxing and `BrowserWindow` (`sandbox: true`, `contextIsolation: true`, `nodeIntegration: false`) remain completely enabled; `--no-sandbox` is never added globally or in CI.
-  - `.deb` / `.AppImage` release artifacts are built and verified via `npm run verify:package` *before* CI applies SUID permissions to `release/linux-unpacked/chrome-sandbox` for the smoke test.
-- **Verified Local Pipeline (all 9 commands executed sequentially, exited 0)**:
-  - `npm ci` -> `654` packages installed cleanly.
-  - `npm run rebuild:electron` -> `✔ Rebuild Complete` (`better-sqlite3` rebuilt for Electron `33.4.11`).
-  - `npx tsc --noEmit` -> `0` TypeScript errors.
-  - `npm test` -> `Test Files  15 passed (15)`, `Tests  85 passed (85)` (`25.24s`).
-  - `npm run build` -> built `dist/index.html` (`1.24 kB`), `dist-electron/main/index.js` (`155.55 kB`), `dist-electron/preload/index.js` (`6.20 kB`).
-  - `npm run verify:checksums` -> verified `linux/aria2c`, `linux/libaria2.so.0`, and `win32/aria2c.exe` SHA-256 checksums + GPL files.
-  - `CI=true GITHUB_ACTIONS=true npm run package:linux` -> built `release/DownloadHub-1.0.0.AppImage` (`111.9 MB`) and `release/downloadhub_1.0.0_amd64.deb`.
-  - `npm run verify:package` -> verified unpacked `better_sqlite3.node`, `aria2c`, `libaria2.so.0`, icons, licenses, `.deb`, and `.AppImage`.
-  - `npm run smoke:linux` -> `Smoke 1/2` (fresh `userData` migrations `[1,2,3,4,5]` + aria2 RPC + `smoke-payload.bin` `131072 B` SHA-256 verified) and `Smoke 2/2` (v5 DB `downloads` + `scheduled_downloads` preservation) both passed with full sandboxing enabled.
-- **Remaining Limitations**:
-  - `.github/workflows/package.yml` execution on GitHub-hosted `ubuntu-24.04` requires committing and pushing these changes to confirm the remote runner pass.
-  - `DownloadHub-1.0.0.AppImage` remains an unprivileged FUSE SquashFS image, so direct launch on Ubuntu 24.04 hosts without userns AppArmor configuration or `libfuse2` requires either `libfuse2` + userns profile (or extracting/using the `.deb` installer, whose `postinst` configures SUID `chrome-sandbox`).
-  - Windows (`windows-latest` job Step 7 `Package Windows NSIS installer` failure seen in run `48743533350`) is outside this Linux smoke test fix and was not executed locally on this Linux host.
+### Confirmed CI Root Causes
+1. **Issue 1 — Linux Packaged Smoke Test (`exit code 133`)**:
+   - On GitHub Actions `ubuntu-24.04`, `apparmor_restrict_unprivileged_userns=1` blocks unprofiled Chromium binaries from initializing unprivileged user namespaces, even when `util-linux`'s `unshare --user true` exits `0` under its own Ubuntu AppArmor profile.
+   - Because `.github/workflows/package.yml` previously gated SUID configuration on `! unshare --user true`, `release/linux-unpacked/chrome-sandbox` stayed `mode=0755 uid=1001 gid=1001`, causing Chromium to abort in `setuid_sandbox_host.cc(163)` with `SIGTRAP` (`133`).
+2. **Issue 2 — Windows CI (`npm run verify:checksums` failure)**:
+   - `scripts/verify-checksums.mjs` checked POSIX execute bits (`(stat.mode & 0o111) === 0`) on `resources/bin/linux/aria2c` regardless of host OS. On `windows-latest`, NTFS/Node.js reports `mode=100666` (no POSIX execute bit), causing `PERMISSION ERROR: linux/aria2c is not executable (mode=100666)` and aborting `package:win`.
+   - Audited `scripts/verify-package.mjs` and `electron/services/download/aria2-manager.ts`: `aria2-manager.ts` already skips POSIX execute checks on `win32`; `scripts/verify-package.mjs` checks `linux-unpacked` / `.AppImage` execute bits cleanly when `process.platform !== 'win32'`.
+
+### Changes Applied
+- `.github/workflows/package.yml`: In `Verify package contents & run headless smoke test` (after `npm run verify:package` and before `npm run smoke:linux`), unconditionally configure `sudo chown root:root release/linux-unpacked/chrome-sandbox && sudo chmod 4755 release/linux-unpacked/chrome-sandbox`, print `stat -c '%U:%G %a %n' release/linux-unpacked/chrome-sandbox`, and assert `root:4755` strictly within the ephemeral CI runner without disabling Chromium sandboxing.
+- `scripts/smoke-test-packaged.mjs`: Removed `SMOKE_NO_SANDBOX`, kept `--no-sandbox` completely disabled, added `ELECTRON_ENABLE_STACK_DUMPING=1`, captured `xvfb-run -e` logs, tracked child `exitCode` and `signal` directly, and clarified diagnostics so `unshare --user` (`util_linux_unshare_probe`) is never reported as proof that unprofiled Chromium can initialize user namespaces when `chrome-sandbox` is not `root:4755`.
+- `scripts/verify-checksums.mjs` & `scripts/verify-checksums.d.mts`: Refactored verification into `verifyBundledAssets({ rootDir, platform, logger })`, keeping SHA-256 + size + all 4 GPL license checks mandatory on both OSes while enforcing the POSIX execute-bit check on `linux/aria2c` only when `platform !== 'win32'`.
+- `scripts/verify-package.mjs`: Guarded `linux-unpacked/resources/bin/aria2c` and `.AppImage` POSIX `0o111` checks with `process.platform !== 'win32'`.
+- `tests/phase04a-packaging.test.ts`: Added real filesystem tests covering Linux execute-bit enforcement (`0o755` pass vs `0o644` rejection), Windows-compatible verification (`win32` passing on `0o644` `linux/aria2c` while hashing all 3 assets), tampered SHA-256 detection on `win32/aria2c.exe` & `linux/aria2c` on both OSes, and missing GPL license detection (`COPYING`, `SOURCE_AVAILABILITY.txt`).
+
+### Verification Results
+- **Linux Local Verification** (all executed after final code/test edits, exit code `0`):
+  - `npm ci` (`654` packages), `npm run rebuild:electron` (`✔ Rebuild Complete`), `npx tsc --noEmit` (`0` errors), `npm test` (`15` test files / `88` tests passed in `25.04s`), `npm run build` (`dist/index.html`, `dist-electron/main/index.js`, `dist-electron/preload/index.js`), `npm run verify:checksums` (`3` assets + GPL files verified), `CI=true GITHUB_ACTIONS=true npm run package:linux` (`DownloadHub-1.0.0.AppImage` `111.9 MB` + `downloadhub_1.0.0_amd64.deb`), `npm run verify:package`, `stat -c '%U:%G %a %n' release/linux-unpacked/chrome-sandbox` (`ravana:ravana 755` locally because `sudo -n true` prompts for password; `unprivileged_userns_clone=1` allows sandboxed `smoke:linux` locally), and `npm run smoke:linux` (`Smoke 1/2` fresh `[1,2,3,4,5]` + `131072 B` SHA-256 download + `Smoke 2/2` v5 DB preservation).
+- **Remote GitHub Actions Status & Remaining Blockers**:
+  - **GitHub Linux (`ubuntu-24.04`)**: Fix in `.github/workflows/package.yml` (`root:4755` `chrome-sandbox`) is not yet executed on GitHub Actions until these changes are committed and pushed.
+  - **GitHub Windows (`windows-latest`)**: `npm run package:win` and the Windows GitHub Actions workflow are not executed locally on this Linux host and still require pushing to confirm green execution on `windows-latest`.
+  - **AppImage on Ubuntu 24.04**: Direct AppImage execution remains subject to Ubuntu 24.04 FUSE (`libfuse2`) / userns AppArmor constraints (whereas `.deb` `postinst` handles SUID `chrome-sandbox`).
 
 ### GitHub Actions Cross-Platform Packaging & Test Fixes (Prior Run)
 - **Root Causes Diagnosed**:
