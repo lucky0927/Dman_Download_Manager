@@ -1,0 +1,99 @@
+/**
+ * @see https://www.electron.build/configuration/configuration
+ */
+{
+  "$schema": "https://raw.githubusercontent.com/electron-userland/electron-builder/master/packages/app-builder-lib/scheme.json",
+  "appId": "com.downloadhub.app",
+  "productName": "DownloadHub",
+  "executableName": "downloadhub",
+  "copyright": "Copyright © 2026 DownloadHub",
+  "directories": {
+    "output": "release"
+  },
+  "asar": true,
+  "asarUnpack": [
+    "**/node_modules/better-sqlite3/**"
+  ],
+  "files": [
+    "dist",
+    "dist-electron"
+  ],
+  "extraResources": [
+    {
+      "from": "resources/icons",
+      "to": "icons"
+    },
+    {
+      "from": "resources/licenses",
+      "to": "licenses"
+    }
+  ],
+  "win": {
+    "icon": "resources/icons/icon.ico",
+    "extraResources": [
+      {
+        "from": "resources/bin/win32",
+        "to": "bin"
+      }
+    ],
+    "target": [
+      {
+        "target": "nsis",
+        "arch": ["x64"]
+      }
+    ]
+  },
+  "nsis": {
+    "oneClick": false,
+    "perMachine": false,
+    "allowToChangeInstallationDirectory": true,
+    "deleteAppDataOnUninstall": false,
+    "installerIcon": "resources/icons/icon.ico",
+    "uninstallerIcon": "resources/icons/icon.ico"
+  },
+  "linux": {
+    "icon": "resources/icons/hicolor",
+    "executableName": "downloadhub",
+    "category": "Network;FileTransfer",
+    "synopsis": "Modern Desktop Download Manager",
+    "description": "DownloadHub cross-platform desktop download manager with HTTP/FTP, BitTorrent/Magnet, embedded browser, scheduler, and bandwidth profiles.",
+    "maintainer": "DownloadHub Maintainers <maintainers@downloadhub.local>",
+    "extraResources": [
+      {
+        "from": "resources/bin/linux",
+        "to": "bin"
+      }
+    ],
+    "desktop": {
+      "Name": "DownloadHub",
+      "Comment": "Modern Desktop Download Manager",
+      "Categories": "Network;FileTransfer;",
+      "StartupWMClass": "downloadhub"
+    },
+    "target": [
+      {
+        "target": "AppImage",
+        "arch": ["x64"]
+      },
+      {
+        "target": "deb",
+        "arch": ["x64"]
+      }
+    ]
+  },
+  "deb": {
+    "depends": [
+      "libgtk-3-0 | libgtk-3-0t64",
+      "libnotify4",
+      "libnss3",
+      "libxss1",
+      "libxtst6",
+      "xdg-utils",
+      "libatspi2.0-0",
+      "libuuid1",
+      "libsecret-1-0",
+      "libasound2 | libasound2t64",
+      "aria2"
+    ]
+  }
+}

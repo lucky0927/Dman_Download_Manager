@@ -1,0 +1,15 @@
+DownloadHub includes the aria2 download engine (version 1.37.0), licensed under the GNU General Public License (GPL v2 or later), with the OpenSSL exception described in LICENSE.OpenSSL.
+
+Bundled files:
+- Linux: aria2c and libaria2.so.0 (derived from Debian/Kali aria2 1.37.0+debian-4+b1 amd64)
+- Windows: aria2c.exe (derived from official upstream aria2-1.37.0-win-64bit-build1.zip)
+
+License texts included in this directory:
+- COPYING (GNU General Public License v2)
+- LICENSE.OpenSSL
+- AUTHORS
+
+Upstream Source Code Availability:
+The complete corresponding source code for aria2 1.37.0 is available from:
+- Upstream GitHub release: https://github.com/aria2/aria2/releases/tag/release-1.37.0
+- Debian/Kali package tracker & source: https://tracker.debian.org/pkg/aria2

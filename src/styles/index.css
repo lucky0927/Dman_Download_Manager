@@ -1,0 +1,68 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --color-bg-main: #F8FAFC;
+  --color-bg-secondary: #F1F5F9;
+  --color-bg-card: #FFFFFF;
+  --color-border: #E2E8F0;
+  --color-accent-primary: #63A4FF;
+  --color-accent-secondary: #8AD7A5;
+  --color-text-main: #0F172A;
+  --color-text-muted: #64748B;
+}
+
+.dark {
+  --color-bg-main: #0B1326;
+  --color-bg-secondary: #111C32;
+  --color-bg-card: #16243A;
+  --color-border: #1F2E4A;
+  --color-accent-primary: #63A4FF;
+  --color-accent-secondary: #8AD7A5;
+  --color-text-main: #F3F6FC;
+  --color-text-muted: #91A0B8;
+}
+
+body {
+  font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  user-select: none;
+  background-color: var(--color-bg-main);
+  color: var(--color-text-main);
+}
+
+.font-mono-numbers {
+  font-family: 'JetBrains Mono', monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Custom scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(145, 160, 184, 0.25);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(145, 160, 184, 0.45);
+}
+
+/* Electron window drag helpers */
+.drag-region {
+  -webkit-app-region: drag;
+}
+
+.no-drag-region {
+  -webkit-app-region: no-drag;
+}

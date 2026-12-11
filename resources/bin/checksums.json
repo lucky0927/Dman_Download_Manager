@@ -1,0 +1,25 @@
+{
+  "aria2Version": "1.37.0",
+  "generatedAt": "2026-12-04T13:46:00.954Z",
+  "files": {
+    "linux/aria2c": {
+      "sha256": "23b37a4e55cceab98e1b1576d5739d4f0aa36f38e3fd000140ba2e67680a79c1",
+      "sizeBytes": 14512,
+      "source": "Debian/Kali package aria2 (1.37.0+debian-4+b1, amd64) /usr/bin/aria2c",
+      "sourceUrl": "https://tracker.debian.org/pkg/aria2"
+    },
+    "linux/libaria2.so.0": {
+      "sha256": "bbb35cf22d041504d82dfbd786c08c910f410925642923f13006e0ef38ec44d2",
+      "sizeBytes": 4229504,
+      "source": "Debian/Kali package libaria2-0 (1.37.0+debian-4+b1, amd64)",
+      "sourceUrl": "https://tracker.debian.org/pkg/aria2"
+    },
+    "win32/aria2c.exe": {
+      "sha256": "be2099c214f63a3cb4954b09a0becd6e2e34660b886d4c898d260febfe9d70c2",
+      "sizeBytes": 5649408,
+      "source": "Upstream official aria2 release aria2-1.37.0-win-64bit-build1.zip",
+      "sourceUrl": "https://github.com/aria2/aria2/releases/download/release-1.37.0/aria2-1.37.0-win-64bit-build1.zip",
+      "archiveSha256": "67d015301eef0b612191212d564c5bb0a14b5b9c4796b76454276a4d28d9b288"
+    }
+  }
+}

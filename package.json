@@ -1,0 +1,60 @@
+{
+  "name": "downloadhub",
+  "version": "1.0.0",
+  "description": "DownloadHub – Modern Desktop Download Manager",
+  "author": "DownloadHub Maintainers <maintainers@downloadhub.local>",
+  "license": "MIT",
+  "private": true,
+  "main": "dist-electron/main/index.js",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "build:electron": "npm run rebuild:electron && npm run verify:checksums && tsc --noEmit && vite build && electron-builder --dir",
+    "rebuild:electron": "electron-rebuild -v 33.4.11 -f -w better-sqlite3",
+    "verify:checksums": "node scripts/verify-checksums.mjs",
+    "verify:package": "node scripts/verify-package.mjs",
+    "smoke:linux": "ELECTRON_RUN_AS_NODE=1 ./node_modules/.bin/electron scripts/smoke-test-packaged.mjs",
+    "package:linux": "npm run rebuild:electron && npm run verify:checksums && npm run build && electron-builder --linux AppImage deb --x64",
+    "package:win": "npm run rebuild:electron && npm run verify:checksums && npm run build && electron-builder --win nsis --x64",
+    "package:all": "npm run rebuild:electron && npm run verify:checksums && npm run build && electron-builder --linux AppImage deb --win nsis --x64",
+    "preview": "vite preview",
+    "test": "ELECTRON_RUN_AS_NODE=1 ./node_modules/.bin/electron ./node_modules/vitest/vitest.mjs run",
+    "test:watch": "ELECTRON_RUN_AS_NODE=1 ./node_modules/.bin/electron ./node_modules/vitest/vitest.mjs"
+  },
+  "dependencies": {
+    "better-sqlite3": "^12.11.1",
+    "clsx": "^2.1.1",
+    "lucide-react": "^0.474.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "tailwind-merge": "^2.6.0",
+    "uuid": "^14.0.3",
+    "zustand": "^5.0.3"
+  },
+  "devDependencies": {
+    "@electron/rebuild": "^4.2.1",
+    "@testing-library/jest-dom": "^6.6.3",
+    "@testing-library/react": "^16.2.0",
+    "@types/better-sqlite3": "^9.6.0",
+    "@types/node": "^22.10.10",
+    "@types/react": "^18.3.18",
+    "@types/react-dom": "^18.3.5",
+    "@types/uuid": "^10.0.0",
+    "@vitejs/plugin-react": "^4.3.4",
+    "autoprefixer": "^10.4.20",
+    "electron": "^33.2.1",
+    "electron-builder": "^25.1.8",
+    "jsdom": "^26.0.0",
+    "postcss": "^8.5.1",
+    "tailwindcss": "^3.4.17",
+    "typescript": "^5.7.3",
+    "vite": "^6.0.11",
+    "vite-plugin-electron": "^0.29.0",
+    "vite-plugin-electron-renderer": "^0.14.6",
+    "vitest": "^3.0.4"
+  },
+  "allowScripts": {
+    "electron@33.4.11": true,
+    "esbuild@0.25.12": true
+  }
+}

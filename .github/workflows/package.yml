@@ -1,0 +1,85 @@
+name: Cross-Platform Packaging
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  linux:
+    name: Build & Verify Linux (AppImage + deb)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install Linux runtime & xvfb dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y aria2 xvfb libgtk-3-0 libnss3 libnotify4 libasound2t64
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Verify checksums, typecheck, and test suite
+        run: |
+          npm run verify:checksums
+          npx tsc --noEmit
+          npm test
+
+      - name: Package Linux AppImage and deb
+        run: npm run package:linux
+
+      - name: Verify package contents & run headless smoke test
+        run: |
+          npm run verify:package
+          npm run smoke:linux
+
+      - name: Upload Linux installers
+        uses: actions/upload-artifact@v4
+        with:
+          name: downloadhub-linux-x64
+          path: |
+            release/*.AppImage
+            release/*.deb
+
+  windows:
+    name: Build & Verify Windows (NSIS x64)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Verify checksums, typecheck, and test suite
+        run: |
+          npm run verify:checksums
+          npx tsc --noEmit
+          npm test
+
+      - name: Package Windows NSIS installer
+        run: npm run package:win
+
+      - name: Verify unpacked Windows package
+        run: npm run verify:package
+
+      - name: Upload Windows installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: downloadhub-win-x64
+          path: |
+            release/*.exe
+            release/*.exe.blockmap
