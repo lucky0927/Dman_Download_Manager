@@ -249,9 +249,19 @@ describe('Phase 03C - Browser Utilities & URL Security', () => {
     expect(isAllowedBrowserNavigationUrl('javascript:void(0)')).toBe(false);
 
     expect(sanitizeDownloadFilename('../../bad:name*?.zip')).toBe('bad_name__.zip');
-    expect(resolveUniqueFilePath('/downloads', 'report.pdf', (p) => p === '/downloads/report.pdf')).toBe(
-      '/downloads/report (1).pdf'
+    const downloadRoot = path.join(os.tmpdir(), 'downloadhub-unique-check');
+    const firstCandidate = path.join(downloadRoot, 'report.pdf');
+    const secondCandidate = path.join(downloadRoot, 'report (1).pdf');
+    expect(resolveUniqueFilePath(downloadRoot, 'report.pdf', (p) => p === firstCandidate)).toBe(
+      secondCandidate
     );
+    expect(
+      resolveUniqueFilePath(
+        downloadRoot,
+        'report.pdf',
+        (p) => p === firstCandidate || p === secondCandidate
+      )
+    ).toBe(path.join(downloadRoot, 'report (2).pdf'));
   });
 });
 

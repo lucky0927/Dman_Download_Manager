@@ -3,14 +3,29 @@
 ## 1. Project Overview
 - **Application Name**: DownloadHub
 - **Description**: High-performance, cross-platform desktop download manager built on Electron 33, React 18, Vite 6, TypeScript 5, Tailwind CSS 3, Zustand 5, and SQLite (`better-sqlite3`).
-- **Current Phase**: Phase 04B Completed + GitHub Actions Electron 33 Native SQLite Fix Verified
+- **Current Phase**: Phase 04B Completed + Cross-Platform CI Packaging & Path Compatibility Fixes Applied
 - **Target OS**: Linux (Ubuntu, Debian, Kali) & Windows (10/11)
 
 ---
 
-## 2. CI Native SQLite ABI Fix & Phase 04B Release Validation
+## 2. CI Cross-Platform Packaging Fixes (GitHub Actions Runs `a3f1051` / `73e9f73`) & Phase 04B Validation
 
-### GitHub Actions Native SQLite Fix
+### GitHub Actions Cross-Platform Packaging & Test Fixes
+- **Root Causes Diagnosed**:
+  1. **Linux Step 8 (`Package Linux AppImage and deb` exit code 1)**: In GitHub Actions, `CI=true` causes `electron-builder` (`PublishManager`) to default to `publish: "onTagOrDraft"`, attempting GitHub Release discovery and aborting with `GitHub Personal Access Token is not set, neither programmatically, nor using env "GH_TOKEN"` when `GH_TOKEN` is unset.
+  2. **Windows Step 6 (`npm test` failures on `windows-latest`)**: Two unit tests asserted hardcoded POSIX `/` path separators against functions using Node's `path.join` (`\` on `win32`):
+     - `tests/phase04a-packaging.test.ts` (lines 89, 104, 105): hardcoded `'/opt/DownloadHub/resources/icons/tray-icon.png'`, `'/opt/app/dist-electron/preload/index.js'`, and `'/opt/app/dist/index.html'` instead of `path.join(...)`.
+     - `tests/phase03c-browser.test.ts` (line 252): hardcoded `'/downloads/report (1).pdf'` against `resolveUniqueFilePath`, which joins via `path.join`, plus only checked one collision case (`report.pdf` -> `report (1).pdf`).
+- **Changes Applied**:
+  - `package.json`: Added `--publish never` to `build:electron`, `package:linux`, `package:win`, and `package:all` scripts so CI builds generate artifacts without requiring `GH_TOKEN`.
+  - `tests/phase04a-packaging.test.ts`: Replaced hardcoded `/` expectations in `resolveTrayIconCandidates` and `resolveElectronEntryPaths` tests with `path.join(...)`.
+  - `tests/phase03c-browser.test.ts`: Updated `resolveUniqueFilePath` test to construct paths with `path.join(...)` and verified both first (`report (1).pdf`) and second (`report (2).pdf`) collisions while keeping assertions strict.
+- **Verified Local Linux CI Simulation (`CI=true GITHUB_ACTIONS=true`)**:
+  - Executed `npm ci && npm run rebuild:electron && npx tsc --noEmit && npm test && npm run build && npm run verify:checksums && CI=true GITHUB_ACTIONS=true npm run package:linux && npm run verify:package && npm run smoke:linux`.
+  - Exited with code 0: `better-sqlite3` rebuilt for Electron `33.4.11` (`✔ Rebuild Complete`), `tsc --noEmit` passed, `15` test files / `85` tests passed, `vite build` succeeded (`dist/index.html`, `dist-electron/main/index.js`, `dist-electron/preload/index.js`), checksums verified (`3` assets), AppImage (`DownloadHub-1.0.0.AppImage`, `111.9 MB`) and DEB (`downloadhub_1.0.0_amd64.deb`) built under `CI=true GITHUB_ACTIONS=true`, `verify:package` passed, and both smoke tests passed (`[1,2,3,4,5]` migrations + `131072 B` SHA-256 download + v5 DB preservation).
+- **Windows Status**: `windows-latest` cannot be executed locally on this Linux host; the updated `tests/phase04a-packaging.test.ts`, `tests/phase03c-browser.test.ts`, and `package:win --publish never` still require pushing to GitHub Actions to confirm green execution on `windows-latest`.
+
+### GitHub Actions Native SQLite Fix (Prior Run)
 - **Root Cause**: `.github/workflows/package.yml` previously ran `npm test` (inside Electron `33.4.11`, ABI `NODE_MODULE_VERSION 130`) immediately after `npm ci` (under Node.js 22, ABI `NODE_MODULE_VERSION 127`) without first running `npm run rebuild:electron`. Additionally, `package.json` `"test"` used POSIX inline env assignment (`ELECTRON_RUN_AS_NODE=1 ./node_modules/.bin/electron ...`), which is incompatible with Windows PowerShell/cmd runners, and `tests/phase02-engine.test.ts` called `db.close()` / `service.stop()` unconditionally in `afterEach` if `DatabaseService` threw during `beforeEach`.
 - **Changes Applied**:
   - `.github/workflows/package.yml`: Added `npm run rebuild:electron` (`Rebuild native modules for Electron 33`) right after `npm ci` in BOTH `linux` (`ubuntu-24.04`) and `windows` (`windows-latest`) jobs, and added `build-essential python3` to the `ubuntu-24.04` prerequisite install step.

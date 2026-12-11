@@ -81,12 +81,13 @@ describe('Phase 04A - Packaged Runtime Path Resolution & Assets', () => {
   });
 
   it('resolves tray icon, app icon, preload/renderer entries, and CLI download arguments', () => {
+    const resourcesBase = path.join('/opt', 'DownloadHub', 'resources');
     const trayCandidates = resolveTrayIconCandidates({
-      resourcesPath: '/opt/DownloadHub/resources',
-      cwd: '/home/dev/Dman',
-      mainDir: '/opt/DownloadHub/resources/app.asar/dist-electron/main',
+      resourcesPath: resourcesBase,
+      cwd: path.join('/home', 'dev', 'Dman'),
+      mainDir: path.join(resourcesBase, 'app.asar', 'dist-electron', 'main'),
     });
-    expect(trayCandidates[0]).toBe('/opt/DownloadHub/resources/icons/tray-icon.png');
+    expect(trayCandidates[0]).toBe(path.join(resourcesBase, 'icons', 'tray-icon.png'));
 
     const realWinIcon = resolveAppWindowIconPath({
       platform: 'win32',
@@ -100,9 +101,10 @@ describe('Phase 04A - Packaged Runtime Path Resolution & Assets', () => {
     });
     expect(realLinuxIcon).toBe(path.join(process.cwd(), 'resources', 'icons', 'icon.png'));
 
-    const entries = resolveElectronEntryPaths('/opt/app/dist-electron/main');
-    expect(entries.preloadPath).toBe('/opt/app/dist-electron/preload/index.js');
-    expect(entries.rendererHtmlPath).toBe('/opt/app/dist/index.html');
+    const appBase = path.join('/opt', 'app');
+    const entries = resolveElectronEntryPaths(path.join(appBase, 'dist-electron', 'main'));
+    expect(entries.preloadPath).toBe(path.join(appBase, 'dist-electron', 'preload', 'index.js'));
+    expect(entries.rendererHtmlPath).toBe(path.join(appBase, 'dist', 'index.html'));
 
     const cli = extractInitialDownloadArgs([
       'downloadhub',

@@ -9,14 +9,14 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "build:electron": "npm run rebuild:electron && npm run verify:checksums && tsc --noEmit && vite build && electron-builder --dir",
+    "build:electron": "npm run rebuild:electron && npm run verify:checksums && tsc --noEmit && vite build && electron-builder --dir --publish never",
     "rebuild:electron": "electron-rebuild -v 33.4.11 -f -w better-sqlite3",
     "verify:checksums": "node scripts/verify-checksums.mjs",
     "verify:package": "node scripts/verify-package.mjs",
     "smoke:linux": "ELECTRON_RUN_AS_NODE=1 ./node_modules/.bin/electron scripts/smoke-test-packaged.mjs",
-    "package:linux": "npm run rebuild:electron && npm run verify:checksums && npm run build && electron-builder --linux AppImage deb --x64",
-    "package:win": "npm run rebuild:electron && npm run verify:checksums && npm run build && electron-builder --win nsis --x64",
-    "package:all": "npm run rebuild:electron && npm run verify:checksums && npm run build && electron-builder --linux AppImage deb --win nsis --x64",
+    "package:linux": "npm run rebuild:electron && npm run verify:checksums && npm run build && electron-builder --linux AppImage deb --x64 --publish never",
+    "package:win": "npm run rebuild:electron && npm run verify:checksums && npm run build && electron-builder --win nsis --x64 --publish never",
+    "package:all": "npm run rebuild:electron && npm run verify:checksums && npm run build && electron-builder --linux AppImage deb --win nsis --x64 --publish never",
     "preview": "vite preview",
     "test": "node scripts/run-vitest.mjs run",
     "test:watch": "node scripts/run-vitest.mjs"
