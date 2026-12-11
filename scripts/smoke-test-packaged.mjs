@@ -1,4 +1,4 @@
-import { spawn, execFileSync } from 'node:child_process';
+import { spawn, spawnSync, execFileSync } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import http from 'node:http';
@@ -10,6 +10,7 @@ import Database from 'better-sqlite3';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, '..');
 const binaryPath = path.join(rootDir, 'release', 'linux-unpacked', 'downloadhub');
+const sandboxHelperPath = path.join(rootDir, 'release', 'linux-unpacked', 'chrome-sandbox');
 
 if (!fs.existsSync(binaryPath)) {
   console.error(`ERROR: Packaged binary not found at ${binaryPath}. Run "npm run package:linux" first.`);
@@ -25,6 +26,78 @@ function hasCommand(cmd) {
   }
 }
 
+function readOptionalSysctl(sysctlPath) {
+  try {
+    return fs.readFileSync(sysctlPath, 'utf8').trim();
+  } catch {
+    return 'unavailable';
+  }
+}
+
+function collectEnvironmentDiagnostics() {
+  let sandboxStat = 'missing';
+  if (fs.existsSync(sandboxHelperPath)) {
+    const st = fs.statSync(sandboxHelperPath);
+    const modeOctal = (st.mode & 0o7777).toString(8).padStart(4, '0');
+    sandboxStat = `mode=${modeOctal} uid=${st.uid} gid=${st.gid}`;
+  }
+
+  let usernsCheck = 'unavailable';
+  if (process.platform === 'linux') {
+    const probe = spawnSync('unshare', ['--user', 'true'], { encoding: 'utf8' });
+    if (probe.error) {
+      usernsCheck = `error=${probe.error.message}`;
+    } else {
+      const errText = (probe.stderr || '').trim();
+      usernsCheck = `exit=${probe.status}${errText ? ` (${errText})` : ''}`;
+    }
+  }
+
+  return {
+    platform: `${process.platform}/${process.arch}`,
+    kernel: os.release(),
+    uid: process.getuid ? process.getuid() : 'n/a',
+    gid: process.getgid ? process.getgid() : 'n/a',
+    display: process.env.DISPLAY || '(unset)',
+    sandboxHelper: sandboxStat,
+    unshareUser: usernsCheck,
+    apparmorRestrictUserns: readOptionalSysctl('/proc/sys/kernel/apparmor_restrict_unprivileged_userns'),
+    unprivilegedUsernsClone: readOptionalSysctl('/proc/sys/kernel/unprivileged_userns_clone'),
+  };
+}
+
+function formatEarlyExitDiagnostics(label, exitState, commandInfo, logs, envDiag) {
+  const sections = [
+    `${label} exited early (code=${exitState.code}, signal=${exitState.signal ?? 'none'})`,
+    `Command: ${commandInfo.cmd} ${commandInfo.args.join(' ')}`,
+    `Environment: platform=${envDiag.platform} kernel=${envDiag.kernel} uid=${envDiag.uid} gid=${envDiag.gid} DISPLAY=${envDiag.display}`,
+    `Sandbox: chrome-sandbox=[${envDiag.sandboxHelper}] unshare=[${envDiag.unshareUser}] apparmor_restrict_unprivileged_userns=${envDiag.apparmorRestrictUserns} unprivileged_userns_clone=${envDiag.unprivilegedUsernsClone}`,
+  ];
+
+  const combined = `${logs.stderr}\n${logs.stdout}`;
+  if (
+    exitState.code === 133 ||
+    combined.includes('chrome-sandbox') ||
+    combined.includes('No usable sandbox')
+  ) {
+    sections.push(
+      'Diagnosis: Chromium exited with SIGTRAP (133) because neither unprivileged user namespaces nor a root-owned SUID chrome-sandbox (mode 4755) is available.'
+    );
+  }
+
+  if (logs.xvfbErr.trim()) {
+    sections.push(`--- xvfb stderr ---\n${logs.xvfbErr.trim()}`);
+  }
+  if (logs.stdout.trim()) {
+    sections.push(`--- stdout ---\n${logs.stdout.trim()}`);
+  }
+  if (logs.stderr.trim()) {
+    sections.push(`--- stderr ---\n${logs.stderr.trim()}`);
+  }
+
+  return sections.join('\n');
+}
+
 async function waitUntil(fn, timeoutMs = 20_000, intervalMs = 250) {
   const start = Date.now();
   while (Date.now() - start < timeoutMs) {
@@ -35,14 +108,15 @@ async function waitUntil(fn, timeoutMs = 20_000, intervalMs = 250) {
   throw new Error(`Timed out after ${timeoutMs}ms waiting for smoke condition`);
 }
 
-function launchPackagedApp(args) {
+function launchPackagedApp(args, xvfbErrPath) {
   const useXvfb = hasCommand('xvfb-run');
   const cmd = useXvfb ? 'xvfb-run' : binaryPath;
-  const finalArgs = useXvfb ? ['-a', binaryPath, ...args] : args;
+  const finalArgs = useXvfb ? ['-a', '-e', xvfbErrPath, binaryPath, ...args] : args;
 
   const childEnv = {
     ...process.env,
     ELECTRON_ENABLE_LOGGING: '1',
+    ELECTRON_ENABLE_STACK_DUMPING: '1',
   };
   delete childEnv.ELECTRON_RUN_AS_NODE;
 
@@ -54,11 +128,17 @@ function launchPackagedApp(args) {
 
   let stdout = '';
   let stderr = '';
+  const exitState = { exited: false, code: null, signal: null };
   child.stdout?.on('data', (d) => {
     stdout += d.toString();
   });
   child.stderr?.on('data', (d) => {
     stderr += d.toString();
+  });
+  child.once('exit', (code, signal) => {
+    exitState.exited = true;
+    exitState.code = code;
+    exitState.signal = signal;
   });
 
   const killTree = (sig) => {
@@ -79,9 +159,21 @@ function launchPackagedApp(args) {
 
   return {
     child,
-    getLogs: () => ({ stdout, stderr }),
+    exitState,
+    commandInfo: { cmd, args: finalArgs },
+    getLogs: () => {
+      let xvfbErr = '';
+      try {
+        if (useXvfb && fs.existsSync(xvfbErrPath)) {
+          xvfbErr = fs.readFileSync(xvfbErrPath, 'utf8');
+        }
+      } catch {
+        // Ignore read error
+      }
+      return { stdout, stderr, xvfbErr };
+    },
     stopCleanly: async () => {
-      if (child.exitCode !== null) return;
+      if (exitState.exited || child.exitCode !== null || child.signalCode !== null) return;
       killTree('SIGTERM');
       await new Promise((resolve) => {
         const timer = setTimeout(() => {
@@ -149,29 +241,42 @@ async function run() {
 
   let freshProc;
   let upgradeProc;
+  const envDiag = collectEnvironmentDiagnostics();
+  const xvfbFreshErr = path.join(tmpBase, 'xvfb-fresh.err');
+  const xvfbUpgradeErr = path.join(tmpBase, 'xvfb-upgrade.err');
   try {
-    // 1. Test first without --no-sandbox to observe real sandbox behavior in this host environment,
-    //    and report explicitly; then run smoke with --no-sandbox only if kernel restricts unprivileged userns.
+    // Preserve full Chromium OS sandboxing during packaged smoke verification (never pass --no-sandbox).
     const launchFlags = ['--disable-gpu'];
-    if (process.env.SMOKE_NO_SANDBOX === '1') {
-      launchFlags.push('--no-sandbox');
-    }
 
+    console.log(
+      `[Smoke] Environment: ${envDiag.platform} kernel=${envDiag.kernel} chrome-sandbox=[${envDiag.sandboxHelper}] unshare=[${envDiag.unshareUser}] apparmor_restrict_unprivileged_userns=${envDiag.apparmorRestrictUserns}`
+    );
     console.log(`[Smoke 1/2] Launching packaged binary on fresh userData=${userDataFresh}`);
-    freshProc = launchPackagedApp([
-      ...launchFlags,
-      `--user-data-dir=${userDataFresh}`,
-      `--download-dir=${dlDirFresh}`,
-      `--add-url=${testUrl}`,
-    ]);
+    freshProc = launchPackagedApp(
+      [
+        ...launchFlags,
+        `--user-data-dir=${userDataFresh}`,
+        `--download-dir=${dlDirFresh}`,
+        `--add-url=${testUrl}`,
+      ],
+      xvfbFreshErr
+    );
 
     const dbPathFresh = path.join(userDataFresh, 'downloadhub.db');
     const downloadedFilePath = path.join(dlDirFresh, 'smoke-payload.bin');
 
     const resultFresh = await waitUntil(async () => {
-      if (freshProc.child.exitCode !== null && freshProc.child.exitCode !== 0) {
+      if (freshProc.exitState.exited) {
         const logs = freshProc.getLogs();
-        throw new Error(`Packaged binary exited early with code ${freshProc.child.exitCode}:\n${logs.stderr}`);
+        throw new Error(
+          formatEarlyExitDiagnostics(
+            'Packaged binary (fresh)',
+            freshProc.exitState,
+            freshProc.commandInfo,
+            logs,
+            envDiag
+          )
+        );
       }
       const dbInfo = readDbSafely(dbPathFresh);
       if (!dbInfo) return null;
@@ -223,16 +328,27 @@ async function run() {
       .run(dlDirUpgrade);
     seedDb.close();
 
-    upgradeProc = launchPackagedApp([
-      ...launchFlags,
-      `--user-data-dir=${userDataUpgrade}`,
-      `--download-dir=${dlDirUpgrade}`,
-    ]);
+    upgradeProc = launchPackagedApp(
+      [
+        ...launchFlags,
+        `--user-data-dir=${userDataUpgrade}`,
+        `--download-dir=${dlDirUpgrade}`,
+      ],
+      xvfbUpgradeErr
+    );
 
     await waitUntil(async () => {
-      if (upgradeProc.child.exitCode !== null && upgradeProc.child.exitCode !== 0) {
+      if (upgradeProc.exitState.exited) {
         const logs = upgradeProc.getLogs();
-        throw new Error(`Upgrade test exited early with code ${upgradeProc.child.exitCode}:\n${logs.stderr}`);
+        throw new Error(
+          formatEarlyExitDiagnostics(
+            'Packaged binary (upgrade)',
+            upgradeProc.exitState,
+            upgradeProc.commandInfo,
+            logs,
+            envDiag
+          )
+        );
       }
       // Confirm packaged app initialized & stayed healthy while preserving existing rows
       const checkDb = new Database(path.join(userDataUpgrade, 'downloadhub.db'), { readonly: true });
@@ -257,8 +373,16 @@ async function run() {
     }, 15_000, 300);
 
     await new Promise((r) => setTimeout(r, 1500));
-    if (upgradeProc.child.exitCode !== null && upgradeProc.child.exitCode !== 0) {
-      throw new Error(`Upgrade launch crashed with code ${upgradeProc.child.exitCode}`);
+    if (upgradeProc.exitState.exited) {
+      throw new Error(
+        formatEarlyExitDiagnostics(
+          'Packaged binary (upgrade post-check)',
+          upgradeProc.exitState,
+          upgradeProc.commandInfo,
+          upgradeProc.getLogs(),
+          envDiag
+        )
+      );
     }
     await upgradeProc.stopCleanly();
     console.log('OK [Smoke 2/2]: Existing v5 database records (downloads + scheduled_downloads) preserved across packaged launch.');

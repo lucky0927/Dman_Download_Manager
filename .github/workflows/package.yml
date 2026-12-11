@@ -43,6 +43,14 @@ jobs:
       - name: Verify package contents & run headless smoke test
         run: |
           npm run verify:package
+          # Ubuntu 24.04 restricts unprivileged user namespaces via AppArmor.
+          # Mirror the .deb postinst script by enabling SUID chrome-sandbox so
+          # Chromium runs with full OS sandboxing (without --no-sandbox).
+          if ! unshare --user true >/dev/null 2>&1; then
+            echo "Host restricts unprivileged user namespaces; configuring SUID chrome-sandbox for CI smoke test..."
+            sudo chown root:root release/linux-unpacked/chrome-sandbox
+            sudo chmod 4755 release/linux-unpacked/chrome-sandbox
+          fi
           npm run smoke:linux
 
       - name: Upload Linux installers
