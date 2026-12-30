@@ -1,5 +1,5 @@
 {
-  "binary": "/home/ravana/Projects/Dman/node_modules/electron/dist/electron",
+  "binary": "${WORKSPACE}/node_modules/electron/dist/electron",
   "results": [
     {
       "case": "repeat-0",

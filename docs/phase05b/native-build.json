@@ -5,7 +5,7 @@
   "buildConfig": {
     "target": "45.8.2",
     "runtime": "electron",
-    "nodedir": "/home/ravana/.electron-gyp/45.8.2",
+    "nodedir": "${USER_HOME}/.electron-gyp/45.8.2",
     "node_module_version": 150,
     "target_arch": "x64",
     "build_from_source": "true",

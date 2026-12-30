@@ -1,5 +1,7 @@
 # Phase 05C.1 — CI readiness
 
+**Phase 05C.2 update:** baseline commit e7082fc36649b5eb2dc165610f337ad63bd5279e was already published when privacy preparation began. Its Actions results/artifacts have not been inspected in this session. The privacy follow-up is awaiting a separate commit/push approval; no new workflow was triggered. Statements below about uncommitted state or absent Windows hashes describe Phase 05C.1's verification boundary, not proof of current remote job/artifact absence. Current instructions/results: [PUBLICATION_PREPARATION.md](PUBLICATION_PREPARATION.md).
+
 Reviewed 30 December 2026. Configuration is prepared for an approved push; no workflow was dispatched. Windows execution and Windows 11 acceptance remain pending.
 
 ## Locked toolchain

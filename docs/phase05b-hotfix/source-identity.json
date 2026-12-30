@@ -1,7 +1,7 @@
 {
   "gitHead": "c2b72d8bdfba07435da4d055715489d3242013de",
   "dirtyWorkspace": true,
-  "baselineRecovery": "/home/ravana/DownloadHub-recovery/phase05b-hotfix-ycayi5l0",
+  "baselineRecovery": "${RECOVERY_ROOT}/phase05b-hotfix-ycayi5l0",
   "files": {
     ".github/workflows/package.yml": "c56b4a5aa91efe0bff1b83b8fd88d661829eca2d19ea3e7048f8f57a85f5b107",
     "electron-builder.json5": "a6558df064588f41b2570969fc12822158160f2684443a5045eee4339a786db8",

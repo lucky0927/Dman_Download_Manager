@@ -1,0 +1,219 @@
+{
+  "phase": "05C.2",
+  "date": "2026-12-30",
+  "baselineCommitObservedAlreadyPublished": "e7082fc36649b5eb2dc165610f337ad63bd5279e",
+  "branch": "main",
+  "origin": "https://github.com/lucky0927/Dman_Download_Manager.git",
+  "liveRemoteMain": "e7082fc36649b5eb2dc165610f337ad63bd5279e",
+  "ahead": 0,
+  "behind": 0,
+  "initialStatusClean": true,
+  "originalSnapshotFiles": 256,
+  "originalsPrivate": true,
+  "originalRecoveryRootMode": "0o700",
+  "textReplacements": [
+    {
+      "path": "PROJECT_STATUS.md",
+      "personalPathOccurrencesReplaced": 1
+    },
+    {
+      "path": "docs/DEVELOPMENT_LOG.md",
+      "personalPathOccurrencesReplaced": 3
+    },
+    {
+      "path": "docs/phase05b-hotfix/VERIFICATION.md",
+      "personalPathOccurrencesReplaced": 1
+    },
+    {
+      "path": "docs/phase05b-hotfix/epipe-after.json",
+      "personalPathOccurrencesReplaced": 13
+    },
+    {
+      "path": "docs/phase05b-hotfix/epipe-before.json",
+      "personalPathOccurrencesReplaced": 21
+    },
+    {
+      "path": "docs/phase05b-hotfix/log-index.json",
+      "personalPathOccurrencesReplaced": 67
+    },
+    {
+      "path": "docs/phase05b-hotfix/packaged-lifecycle/results.json",
+      "personalPathOccurrencesReplaced": 1
+    },
+    {
+      "path": "docs/phase05b-hotfix/source-identity.json",
+      "personalPathOccurrencesReplaced": 1
+    },
+    {
+      "path": "docs/phase05b-hotfix/source-lifecycle/results.json",
+      "personalPathOccurrencesReplaced": 1
+    },
+    {
+      "path": "docs/phase05b/ROLLBACK.md",
+      "personalPathOccurrencesReplaced": 2
+    },
+    {
+      "path": "docs/phase05b/VERIFICATION.md",
+      "personalPathOccurrencesReplaced": 1
+    },
+    {
+      "path": "docs/phase05b/log-index.json",
+      "personalPathOccurrencesReplaced": 17
+    },
+    {
+      "path": "docs/phase05b/native-build.json",
+      "personalPathOccurrencesReplaced": 1
+    },
+    {
+      "path": "docs/phase05b/source-identity.json",
+      "personalPathOccurrencesReplaced": 2
+    },
+    {
+      "path": "docs/phase05b/sqlite-baseline.json",
+      "personalPathOccurrencesReplaced": 1
+    },
+    {
+      "path": "docs/phase05b/sqlite-upgrade-results.json",
+      "personalPathOccurrencesReplaced": 1
+    }
+  ],
+  "personalPathOccurrencesReplaced": 134,
+  "screenshots": [
+    {
+      "path": "docs/phase05/screenshots/new-download-light.png",
+      "method": "ImageMagick opaque rectangle; metadata stripped",
+      "maskInclusive": [
+        334,
+        378,
+        514,
+        410
+      ],
+      "changedPixelBoundsExclusive": [
+        334,
+        378,
+        515,
+        411
+      ],
+      "dimensions": [
+        1280,
+        768
+      ],
+      "outsideMaskPixelsIdentical": true,
+      "originalSha256": "b6aef1fb4c5dd70055071ba05b320ff97190a071aa75154bff5e4e7e6d832c97",
+      "publicationSha256": "c682a0a6f9a9fcb62b023f199cc874b81d666dedb37ceade3b27a1c17f1f8736",
+      "ownerPathInPublicationOCR": false
+    },
+    {
+      "path": "docs/phase05/screenshots/new-download-dark.png",
+      "method": "ImageMagick opaque rectangle; metadata stripped",
+      "maskInclusive": [
+        334,
+        378,
+        514,
+        410
+      ],
+      "changedPixelBoundsExclusive": [
+        334,
+        378,
+        515,
+        411
+      ],
+      "dimensions": [
+        1280,
+        768
+      ],
+      "outsideMaskPixelsIdentical": true,
+      "originalSha256": "27c97844dcb1dcb7e75e35e874d1b993deb46e1d1a7e5307e02117f5f939eead",
+      "publicationSha256": "c389d55d64b1cb1bd87af40a5ab1e04d406b87d2ee7d683cee290e332c5b3d8c",
+      "ownerPathInPublicationOCR": false
+    },
+    {
+      "path": "docs/phase05b/screenshots/new-download-dark.png",
+      "method": "ImageMagick opaque rectangle; metadata stripped",
+      "maskInclusive": [
+        334,
+        378,
+        514,
+        410
+      ],
+      "changedPixelBoundsExclusive": [
+        334,
+        378,
+        515,
+        411
+      ],
+      "dimensions": [
+        1366,
+        768
+      ],
+      "outsideMaskPixelsIdentical": true,
+      "originalSha256": "0e2ee44d2e077bcdc5ec5aa5edd9c34cb6a5639a5d622e2f19d4adcff0c6f8d6",
+      "publicationSha256": "dee148206988f8259fa0d6610f86c1164dc41a7974454809054ce1c92a1ecc7e",
+      "ownerPathInPublicationOCR": false
+    },
+    {
+      "path": "docs/phase05b/screenshots/new-download-light.png",
+      "method": "ImageMagick opaque rectangle; metadata stripped",
+      "maskInclusive": [
+        334,
+        378,
+        514,
+        410
+      ],
+      "changedPixelBoundsExclusive": [
+        334,
+        378,
+        515,
+        411
+      ],
+      "dimensions": [
+        1366,
+        768
+      ],
+      "outsideMaskPixelsIdentical": true,
+      "originalSha256": "7b64ca1ab9a4f3ea822bbe648913be5d36417f51bd3d8f8b6075f3894852e187",
+      "publicationSha256": "8ed8913a8a6350e4bd5faabf06c6a730f3b201b9d208be3e9c26cb02fdcad0f2",
+      "ownerPathInPublicationOCR": false
+    }
+  ],
+  "screenshotCount": 4,
+  "additionalScreenshotFoundByRepeatOCR": true,
+  "historicalScreenshotsOCRReviewed": 21,
+  "currentPublicationPersonalPathOrCredentialCandidates": [],
+  "sensitiveOrGeneratedTrackedPaths": [],
+  "historicalRemotePersonalMetadataStillPresent": true,
+  "protectedSourceConfigTestsAssetsUnchanged": 150,
+  "existingTestDefinitionsChanged": false,
+  "originalFilesChanged": 23,
+  "originalFilesUnchanged": 233,
+  "objects": {
+    "headNotOnRemotes": {
+      "objects": 0,
+      "blobs": 0,
+      "atLeast50MiB": [],
+      "largest": null
+    },
+    "allReachableIncludingToolRefs": {
+      "objects": 489,
+      "blobs": 345,
+      "atLeast50MiB": [],
+      "largest": {
+        "bytes": 5649408,
+        "path": "resources/bin/win32/aria2c.exe"
+      }
+    }
+  },
+  "workingFilesAtLeast50MiB": [],
+  "reviewedStagedInventory": {
+    "path": "docs/phase05c/COMMIT_FILES.txt",
+    "files": 26,
+    "trackedModifications": 23,
+    "additions": 3
+  },
+  "newCommitCreatedThisSession": false,
+  "newPushThisSession": false,
+  "workflowTriggeredThisSession": false,
+  "ghCliAvailable": false,
+  "workflowRunIdVerified": null,
+  "windowsInstallerArtifactVerified": false
+}

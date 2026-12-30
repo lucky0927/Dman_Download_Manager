@@ -1,0 +1,89 @@
+{
+  "phase": "05C.2",
+  "date": "2026-12-30",
+  "baselineCommit": "e7082fc36649b5eb2dc165610f337ad63bd5279e",
+  "hostNode": "24.20.0",
+  "electron": "45.8.2",
+  "betterSqlite3": "13.2.0",
+  "sqliteMigrations": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "installedVersionSourceRebuild": true,
+  "typeScript": true,
+  "suite": {
+    "files": 22,
+    "passed": 152,
+    "failed": 0,
+    "skipped": 0,
+    "existingDefinitionsUnchanged": true
+  },
+  "productionBuild": true,
+  "binaryChecksums": 3,
+  "requiredLicensesVerified": true,
+  "historicalInstallerHashesUnchangedAndRechecked": true,
+  "uiAttempts": [
+    {
+      "outerCommandExitCode": 143,
+      "applicationExitCode": 0,
+      "assertions": 37,
+      "rendererErrors": [],
+      "forced": false,
+      "remaining": [],
+      "note": "Outer command returned 143 despite complete inner evidence; cause not established. Attempt retained, not counted as overall success."
+    },
+    {
+      "outerCommandExitCode": 0,
+      "applicationExitCode": 0,
+      "assertions": 37,
+      "rendererErrors": [],
+      "forced": false,
+      "remaining": []
+    }
+  ],
+  "sourceOrTestOrDependencyChanges": false,
+  "installersRegenerated": false,
+  "node22Executed": false,
+  "windowsExecuted": false,
+  "gitWhitespaceCheck": true,
+  "logs": {
+    "rebuild.log": {
+      "privateRecoveryRelativePath": "rebuild.log",
+      "sha256": "b8a8cd21cc2c609292eaf7bc0504dd88fb4aeaad2d542fb6f32327cecf9995cb",
+      "bytes": 272
+    },
+    "types.log": {
+      "privateRecoveryRelativePath": "types.log",
+      "sha256": "2f52e8ab1c695493d309fa065e03c3b5423346b386861bd541e7288adc09b06d",
+      "bytes": 67
+    },
+    "tests.log": {
+      "privateRecoveryRelativePath": "tests.log",
+      "sha256": "b7adf6c03f9c27769b543c469a955ca0a08aed3f803f553fac6efe061d1f0729",
+      "bytes": 104303
+    },
+    "build.log": {
+      "privateRecoveryRelativePath": "build.log",
+      "sha256": "46ad25bb9276bdbf3f856f2ceb347e7c044f46907752f353e24324b61a45d359",
+      "bytes": 1264
+    },
+    "checksums.log": {
+      "privateRecoveryRelativePath": "checksums.log",
+      "sha256": "4c6c40acf86422c3c63214cb5d96cc350990a30c9a0185ba38ead87052661f87",
+      "bytes": 343
+    },
+    "runtime.log": {
+      "privateRecoveryRelativePath": "runtime.log",
+      "sha256": "5016bd7cb2edaeebc552903d7d356d8736e2f72e05633b0c2ed4774f393b42dd",
+      "bytes": 5568
+    },
+    "runtime-retry.log": {
+      "privateRecoveryRelativePath": "runtime-retry.log",
+      "sha256": "5016bd7cb2edaeebc552903d7d356d8736e2f72e05633b0c2ed4774f393b42dd",
+      "bytes": 5568
+    }
+  }
+}

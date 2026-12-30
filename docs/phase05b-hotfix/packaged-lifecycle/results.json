@@ -1,5 +1,5 @@
 {
-  "binary": "/home/ravana/Projects/Dman/release/phase05b-hotfix/linux-unpacked/downloadhub",
+  "binary": "${WORKSPACE}/release/phase05b-hotfix/linux-unpacked/downloadhub",
   "results": [
     {
       "case": "repeat-0",

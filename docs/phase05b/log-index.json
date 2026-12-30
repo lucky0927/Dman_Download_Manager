@@ -1,86 +1,86 @@
 {
   "isolated-install.log": {
-    "path": "/home/ravana/DownloadHub-recovery/phase05b-20261228-883dxaqz/isolated-install.log",
+    "path": "${RECOVERY_ROOT}/phase05b-20261228-883dxaqz/isolated-install.log",
     "sha256": "9bcb2233ef19b40ce82e661d2ef16a6327a2a92c507957eaedd6ff8d74566b6e",
     "sizeBytes": 69
   },
   "isolated-rebuild.log": {
-    "path": "/home/ravana/DownloadHub-recovery/phase05b-20261228-883dxaqz/isolated-rebuild.log",
+    "path": "${RECOVERY_ROOT}/phase05b-20261228-883dxaqz/isolated-rebuild.log",
     "sha256": "a815225f6f517bb777632f0f7686f84a107f2c371053de815de2b13604aac500",
     "sizeBytes": 308
   },
   "isolated-types.log": {
-    "path": "/home/ravana/DownloadHub-recovery/phase05b-20261228-883dxaqz/isolated-types.log",
+    "path": "${RECOVERY_ROOT}/phase05b-20261228-883dxaqz/isolated-types.log",
     "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "sizeBytes": 0
   },
   "isolated-build.log": {
-    "path": "/home/ravana/DownloadHub-recovery/phase05b-20261228-883dxaqz/isolated-build.log",
+    "path": "${RECOVERY_ROOT}/phase05b-20261228-883dxaqz/isolated-build.log",
     "sha256": "e9f471b5842773329867c3a9015318699d9090fbe005c10c3ed37a5764e173f7",
     "sizeBytes": 1336
   },
   "focused-tests.log": {
-    "path": "/home/ravana/DownloadHub-recovery/phase05b-20261228-883dxaqz/focused-tests.log",
+    "path": "${RECOVERY_ROOT}/phase05b-20261228-883dxaqz/focused-tests.log",
     "sha256": "200d6ca8ceea86969e6a46781acac9d68458617c4a8277b32802eb1041802949",
     "sizeBytes": 1223
   },
   "full-tests-final.log": {
-    "path": "/home/ravana/DownloadHub-recovery/phase05b-20261228-883dxaqz/full-tests-final.log",
+    "path": "${RECOVERY_ROOT}/phase05b-20261228-883dxaqz/full-tests-final.log",
     "sha256": "a2b7c0686c621b82b0a0ffb8a112d79b8150e9e6521595f701db1b5372d43a6a",
     "sizeBytes": 118197
   },
   "runtime.log": {
-    "path": "/home/ravana/DownloadHub-recovery/phase05b-20261228-883dxaqz/runtime.log",
+    "path": "${RECOVERY_ROOT}/phase05b-20261228-883dxaqz/runtime.log",
     "sha256": "3a78238ce434259f039fcd7a528bade4170c1370b813850628cdfbbfe3d7dbb3",
     "sizeBytes": 466
   },
   "runtime-debug.log": {
-    "path": "/home/ravana/DownloadHub-recovery/phase05b-20261228-883dxaqz/runtime-debug.log",
+    "path": "${RECOVERY_ROOT}/phase05b-20261228-883dxaqz/runtime-debug.log",
     "sha256": "ee05df0603faaf38993c58e7eb1619218a26bae6ee92378eaa3f37102c79e293",
     "sizeBytes": 19446
   },
   "runtime-final.log": {
-    "path": "/home/ravana/DownloadHub-recovery/phase05b-20261228-883dxaqz/runtime-final.log",
+    "path": "${RECOVERY_ROOT}/phase05b-20261228-883dxaqz/runtime-final.log",
     "sha256": "bc579a7b02ec7d2309c9eca7f97d694740034f8222f2b0c3baae7d9605a75231",
     "sizeBytes": 6940
   },
   "package-linux.log": {
-    "path": "/home/ravana/DownloadHub-recovery/phase05b-20261228-883dxaqz/package-linux.log",
+    "path": "${RECOVERY_ROOT}/phase05b-20261228-883dxaqz/package-linux.log",
     "sha256": "c44187a7acfc7545ae0b68dd647a98e136cb754f1370ba5eff0c0a8229b65db5",
     "sizeBytes": 8220
   },
   "package-linux-final.log": {
-    "path": "/home/ravana/DownloadHub-recovery/phase05b-20261228-883dxaqz/package-linux-final.log",
+    "path": "${RECOVERY_ROOT}/phase05b-20261228-883dxaqz/package-linux-final.log",
     "sha256": "c40ae669b9b486592e6aa566a636da9e9881fcd6b39af1e4afdb59852e5d7eeb",
     "sizeBytes": 380308
   },
   "verify-package.log": {
-    "path": "/home/ravana/DownloadHub-recovery/phase05b-20261228-883dxaqz/verify-package.log",
+    "path": "${RECOVERY_ROOT}/phase05b-20261228-883dxaqz/verify-package.log",
     "sha256": "3d87e2902f4932d6c04e0bd876f694804c90bfab30971980d7b3586ea0b66ba1",
     "sizeBytes": 552
   },
   "packaged-smoke.log": {
-    "path": "/home/ravana/DownloadHub-recovery/phase05b-20261228-883dxaqz/packaged-smoke.log",
+    "path": "${RECOVERY_ROOT}/phase05b-20261228-883dxaqz/packaged-smoke.log",
     "sha256": "09a883bf33ad8e298027a79856cc103084417cee71d383abfcd0cf7306de3e57",
     "sizeBytes": 843
   },
   "appimage-smoke.log": {
-    "path": "/home/ravana/DownloadHub-recovery/phase05b-20261228-883dxaqz/appimage-smoke.log",
+    "path": "${RECOVERY_ROOT}/phase05b-20261228-883dxaqz/appimage-smoke.log",
     "sha256": "f1052ecb6231b07e08d4575ffc9ea03b8d2d37b32d77df5ab4f92ce9d5f806a1",
     "sizeBytes": 843
   },
   "deb-smoke.log": {
-    "path": "/home/ravana/DownloadHub-recovery/phase05b-20261228-883dxaqz/deb-smoke.log",
+    "path": "${RECOVERY_ROOT}/phase05b-20261228-883dxaqz/deb-smoke.log",
     "sha256": "dcdc26b3d4fb1bdc1e29e22a0e00e828933dc3f1af3b5c9c0cde7d3ccfeac06e",
     "sizeBytes": 843
   },
   "workspace-build.log": {
-    "path": "/home/ravana/DownloadHub-recovery/phase05b-20261228-883dxaqz/workspace-build.log",
+    "path": "${RECOVERY_ROOT}/phase05b-20261228-883dxaqz/workspace-build.log",
     "sha256": "97b30d5e7e435040ce42961001683741b8c958bb77da30799a79ee6aede6389a",
     "sizeBytes": 1265
   },
   "final-dependencies.log": {
-    "path": "/home/ravana/DownloadHub-recovery/phase05b-20261228-883dxaqz/final-dependencies.log",
+    "path": "${RECOVERY_ROOT}/phase05b-20261228-883dxaqz/final-dependencies.log",
     "sha256": "b81d736aa7ab444625e09006cd81121edfadb259969438d288e2dd51e4fc61a8",
     "sizeBytes": 895
   }

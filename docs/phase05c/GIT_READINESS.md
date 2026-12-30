@@ -1,5 +1,7 @@
 # Phase 05C.1 — Git readiness and approval report
 
+**Phase 05C.2 update:** e7082fc36649b5eb2dc165610f337ad63bd5279e was already on main/origin/main when the next session began, containing the 206-file commit described below. The historical report is retained; it no longer describes current unstaged/uncommitted state. Personal-path publication copies have now been anonymized and a new follow-up inventory replaces COMMIT_FILES.txt. Use [PUBLICATION_PREPARATION.md](PUBLICATION_PREPARATION.md) and [publication-audit.json](publication-audit.json) for the current approval gate. No further commit/push was executed.
+
 30 December 2026. Preparation is complete; **nothing has been staged, committed, pushed or published and no Actions run was triggered**. The commands below are proposals for owner approval. Windows/platform release acceptance remains pending.
 
 ## Repository and recovery

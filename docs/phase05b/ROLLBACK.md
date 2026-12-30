@@ -1,7 +1,7 @@
 # Phase 05B recovery and rollback
 
-Durable baseline: `/home/ravana/DownloadHub-recovery/phase05b-20261228-883dxaqz`.
-Isolated evaluation: `/home/ravana/Projects/DownloadHub-phase05b-evaluation-8uasans8`.
+Durable baseline: `${RECOVERY_ROOT}/phase05b-20261228-883dxaqz`.
+Isolated evaluation: `${PHASE05B_EVALUATION_WORKSPACE}`.
 
 The recovery directory is outside the repository and temporary directories. `source.tar.gz` contains all 154 tracked/untracked baseline files, including the exact manifest and lockfile. `source-sha256.json` records each original source hash; `git-status.txt`, `git-diff.patch` and `git-head.txt` preserve the original dirty state. `recovery-sha256.json` hashes the source archive, patch, Electron binary, native addon and main/preload bundles. `known-good/node_modules`, `known-good/dist`, `known-good/dist-electron` and `known-good/release` preserve the Electron 33 dependency/native runtime and known build/installers. `original-workspace-node_modules` additionally retains the actual former workspace dependency directory after the verified Electron 45 tree was adopted. `phase05a-recovery` retains the complete previous Phase 05A recovery directory. `RECOVERY.md` explains the original snapshot layout.
 

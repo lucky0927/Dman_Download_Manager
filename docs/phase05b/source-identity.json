@@ -1,8 +1,8 @@
 {
   "gitHead": "c2b72d8bdfba07435da4d055715489d3242013de",
   "dirtyWorkspace": true,
-  "baselineRecovery": "/home/ravana/DownloadHub-recovery/phase05b-20261228-883dxaqz",
-  "evaluationWorkspace": "/home/ravana/Projects/DownloadHub-phase05b-evaluation-8uasans8",
+  "baselineRecovery": "${RECOVERY_ROOT}/phase05b-20261228-883dxaqz",
+  "evaluationWorkspace": "${PHASE05B_EVALUATION_WORKSPACE}",
   "sha256OfCanonicalFileMap": "2ba15c74f6cee87378a890673647e8b667b528569ac18599fea150af0c1fcc92",
   "files": {
     ".github/workflows/package.yml": "c56b4a5aa91efe0bff1b83b8fd88d661829eca2d19ea3e7048f8f57a85f5b107",

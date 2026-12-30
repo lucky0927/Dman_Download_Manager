@@ -3,11 +3,23 @@
 ## 1. Project Overview
 - **Application Name**: DownloadHub
 - **Description**: High-performance, cross-platform desktop download manager built on Electron 45, React 18, Vite 6, TypeScript 5, Tailwind CSS 3, Zustand 5, and SQLite (`better-sqlite3`).
-- **Current Phase**: Phase 05C.1 – Git/Windows CI preparation verified locally; approval and Windows acceptance pending
+- **Current Phase**: Phase 05C.2 – Publication copies anonymized; staged privacy follow-up awaits commit/push approval
 - **Target OS**: Linux (Ubuntu, Debian, Kali) & Windows (10/11)
 
 
-## Current status — Phase 05C.1 (30 December 2026)
+## Current status — Phase 05C.2 (30 December 2026)
+
+The starting repository was clean at **e7082fc36649b5eb2dc165610f337ad63bd5279e**, already present on live origin/main with the requested commit title and all 206 prior pending files. That commit/push predates this session; no history rewrite was attempted. This preparation stages only the reviewed privacy/documentation follow-up and stops before any new commit, push or Actions dispatch. See [publication preparation and approval gate](docs/phase05c/PUBLICATION_PREPARATION.md), [current inventory](docs/phase05c/COMMIT_FILES.txt), [privacy audit](docs/phase05c/publication-audit.json) and [fresh verification](docs/phase05c/publication-verification.json).
+
+- **Privacy:** all 134 personal absolute-path occurrences in the 16 identified text files are replaced by portable placeholders. Four publication PNGs have an opaque path mask and stripped metadata, with dimensions and every pixel outside the mask preserved. Originals and the full 256-file baseline are retained privately at `${RECOVERY_ROOT}/phase05c2-ou33bfo8`. Recorded technical findings, test results and artifact hashes are unchanged. Source/log hashes in historical reports continue to describe their original unsanitized evidence, not the publication copies.
+- **Preservation:** no application/UI, test definition, dependency, migration, binary, icon or license changed. Electron 45.8.2, better-sqlite3 13.2.0 and SQLite migrations 1–5 remain intact. No owner live database/download was used. Existing recovery archives remain outside the repository.
+- **Verification:** the installed-version source rebuild, TypeScript, **152 tests /22 files**, production build, all three bundled binary/license checks and Git whitespace verification passed. Fresh sandboxed UI/process results and audit details are recorded in the linked verification report. No tests were skipped, removed or weakened in this Linux run. Windows retains the existing expected 148 enabled tests/four Linux-only skips; actual Windows execution is not claimed here.
+- **Approval boundary:** no new commit SHA, push, workflow run/job result or Windows installer has been verified in this session. GitHub CLI is unavailable; manual monitoring/download/SHA-256 instructions are in the publication report. The proposed follow-up uses the requested title again; e7082fc3 remains untouched. Prior workstation paths remain recoverable from already-pushed history; a normal cleanup commit cannot erase that history.
+- **Remaining gates:** explicit approval for the staged follow-up commit/push and its CI consequence; successful Linux/Windows packaging and fresh artifact/hash review; Windows 11 manual acceptance, Windows graceful-supervision qualification, Linux distro/library/fallback/FUSE/Wayland/native desktop testing. CI packaging alone will not certify Windows runtime acceptance.
+
+## Readiness baseline — Phase 05C.1 (30 December 2026)
+
+The following section records the pre-e7082fc3 readiness state. Its uncommitted counts and metadata-disclosure findings are historical; Phase 05C.2 above describes the current publication copies.
 
 Readiness reports: [Git audit and exact proposed commands](docs/phase05c/GIT_READINESS.md), [CI inspection/results and Windows artifact download](docs/phase05c/CI_READINESS.md), [Windows 11 manual plan](docs/phase05c/WINDOWS_TEST_PLAN.md), [Linux portability](docs/phase05c/LINUX_PORTABILITY.md). The reviewed pending-file inventory is [COMMIT_FILES.txt](docs/phase05c/COMMIT_FILES.txt). No staging, commit, push, stash, reset, publication or Actions dispatch occurred; stop here pending owner approval.
 
@@ -28,7 +40,7 @@ The EPIPE investigation confirmed that the old verifier waited for xvfb-run rath
 - **Preserved:** Electron 45.8.2, better-sqlite3 13.2.0, migrations 1–5, renderer redesign, binaries/licenses and 110 protected source/assets/historical-evidence files. No owner live database/download was used. No dependency/system installation, commit, push, stash, reset or publication occurred.
 - **Still pending:** Windows NSIS/runtime; native desktop and actual distro installation/version QA; Wayland, AppImage/FUSE, dialogs/tray/notifications/shell integration and branding. GLIBC 2.38 portability limitations remain. These Linux hotfix results do not certify a public cross-platform release.
 
-Evidence: [hotfix verification](docs/phase05b-hotfix/VERIFICATION.md), [summary](docs/phase05b-hotfix/verification-summary.json), [fresh hashes](docs/phase05b-hotfix/artifacts.json), [final process audit](docs/phase05b-hotfix/process-audit-final.json). Recovery: `/home/ravana/DownloadHub-recovery/phase05b-hotfix-ycayi5l0` plus retained earlier full recovery.
+Evidence: [hotfix verification](docs/phase05b-hotfix/VERIFICATION.md), [summary](docs/phase05b-hotfix/verification-summary.json), [fresh hashes](docs/phase05b-hotfix/artifacts.json), [final process audit](docs/phase05b-hotfix/process-audit-final.json). Recovery: `${RECOVERY_ROOT}/phase05b-hotfix-ycayi5l0` plus retained earlier full recovery.
 
 ## Historical Phase 05B status (28 December 2026)
 

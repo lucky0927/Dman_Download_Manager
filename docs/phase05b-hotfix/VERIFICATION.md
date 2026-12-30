@@ -74,7 +74,7 @@ artifacts.json records source fingerprint **950c8a81bdeba5c3782ca6bb15d8eeea74f5
 
 ## Changed files and recovery
 
-The exact delta from the already dirty Phase 05B snapshot is listed in changes.json. Final Git status: **57 modified tracked files / 139 untracked files**, including all prior owner work, on main at c2b72d8b; exact list in git-status.json. No previous owner changes were reverted. Source/build/native recovery is at `/home/ravana/DownloadHub-recovery/phase05b-hotfix-ycayi5l0`; its source archive contains 184 original file hashes plus Git diff/status/HEAD, original bundles and matching native addon. RECOVERY.md and recovery-sha256.json explain recovery. The earlier full Phase 05B/05A recovery material and installers remain retained. Review individual files in a separate recovery directory; never reset/stash Git or overwrite later owner edits.
+The exact delta from the already dirty Phase 05B snapshot is listed in changes.json. Final Git status: **57 modified tracked files / 139 untracked files**, including all prior owner work, on main at c2b72d8b; exact list in git-status.json. No previous owner changes were reverted. Source/build/native recovery is at `${RECOVERY_ROOT}/phase05b-hotfix-ycayi5l0`; its source archive contains 184 original file hashes plus Git diff/status/HEAD, original bundles and matching native addon. RECOVERY.md and recovery-sha256.json explain recovery. The earlier full Phase 05B/05A recovery material and installers remain retained. Review individual files in a separate recovery directory; never reset/stash Git or overwrite later owner edits.
 
 No dependency, Electron, SQLite, schema, bundled aria2 or UI upgrade was performed. No commit, push, stash, reset, release publication or system installation occurred.
 

@@ -6,7 +6,7 @@ Date: 28 December 2026. **Linux implementation and fresh local artifacts verifie
 
 Baseline: dirty main at c2b72d8bdfba07435da4d055715489d3242013de, Electron 33.4.11 / better-sqlite3 12.11.1, 49 modified tracked and 46 untracked files. Recovery was created first outside the repository and temporary directories; see [ROLLBACK.md](ROLLBACK.md).
 
-Isolated evaluation: `/home/ravana/Projects/DownloadHub-phase05b-evaluation-8uasans8`. Exact approved packages were installed there with lifecycle scripts disabled. Existing tooling explicitly fetched Electron and compiled SQLite using Electron 45.8.2 headers. After source/native/runtime checks passed, that dependency tree was copied into the owner workspace; its previous actual node_modules directory remains in durable recovery. No symlink to temporary dependencies is required.
+Isolated evaluation: `${PHASE05B_EVALUATION_WORKSPACE}`. Exact approved packages were installed there with lifecycle scripts disabled. Existing tooling explicitly fetched Electron and compiled SQLite using Electron 45.8.2 headers. After source/native/runtime checks passed, that dependency tree was copied into the owner workspace; its previous actual node_modules directory remains in durable recovery. No symlink to temporary dependencies is required.
 
 Host: Kali rolling x64, kernel 7.2.15+kali-amd64, glibc 2.43, Python 3.14.10, GNU C++ 16.2.0, Make 4.4.1. Root shell used Node 24.20.0/npm 12.1.0; sibling shell selected Node 24.22.2/npm 12.2.0. Tests/app run under Electron's Node 24.24.0, ABI 150 / Node-API 10. Chromium 156.0.8078.159; V8 15.6.75.113-electron.c7ba4130c1049e77. SQLite library 3.54.1 (baseline 3.53.2). Builder 25.1.8 and Rebuild 4.2.1 are unchanged.
 

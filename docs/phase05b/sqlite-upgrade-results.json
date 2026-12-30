@@ -34,7 +34,7 @@
   },
   "sqlite": "3.54.1",
   "native": [
-    "/home/ravana/Projects/DownloadHub-phase05b-evaluation-8uasans8/node_modules/better-sqlite3/build/Release/better_sqlite3.node"
+    "${PHASE05B_EVALUATION_WORKSPACE}/node_modules/better-sqlite3/build/Release/better_sqlite3.node"
   ],
   "baselineSha256Unchanged": "7cceab85f9debbcae37dcad436e24faff41bfdce8b3662edd1ff78ab4a328b07",
   "preservedTableCounts": {
