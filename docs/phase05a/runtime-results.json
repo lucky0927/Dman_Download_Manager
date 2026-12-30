@@ -1,0 +1,240 @@
+{
+  "temporaryUserData": "/tmp/downloadhub-phase05-runtime-hF7yqJ",
+  "results": [
+    {
+      "name": "Sandbox, context isolation and disabled Node integration"
+    },
+    {
+      "name": "Dashboard / dark",
+      "theme": "dark",
+      "heading": "DownloadHub Overview",
+      "mainWidth": 1018,
+      "scrollWidth": 1018,
+      "text": 851
+    },
+    {
+      "name": "New Download / dark",
+      "theme": "dark",
+      "heading": "New Download",
+      "mainWidth": 1018,
+      "scrollWidth": 1018,
+      "text": 382
+    },
+    {
+      "name": "Library / dark",
+      "theme": "dark",
+      "heading": "Download Library",
+      "mainWidth": 1024,
+      "scrollWidth": 1024,
+      "text": 586
+    },
+    {
+      "name": "Scheduled / dark",
+      "theme": "dark",
+      "heading": "Scheduled Downloads",
+      "mainWidth": 1018,
+      "scrollWidth": 1018,
+      "text": 772
+    },
+    {
+      "name": "Torrents / dark",
+      "theme": "dark",
+      "heading": "Torrent Manager",
+      "mainWidth": 1024,
+      "scrollWidth": 1024,
+      "text": 473
+    },
+    {
+      "name": "Browser / dark",
+      "theme": "dark",
+      "heading": "DownloadHub Embedded Browser",
+      "mainWidth": 1024,
+      "scrollWidth": 1024,
+      "text": 604
+    },
+    {
+      "name": "Search / dark",
+      "theme": "dark",
+      "heading": "Search & Discovery",
+      "mainWidth": 1018,
+      "scrollWidth": 1018,
+      "text": 927
+    },
+    {
+      "name": "Games / dark",
+      "theme": "dark",
+      "heading": "Games Catalogue",
+      "mainWidth": 1018,
+      "scrollWidth": 1018,
+      "text": 1132
+    },
+    {
+      "name": "Software / dark",
+      "theme": "dark",
+      "heading": "Software Catalogue",
+      "mainWidth": 1018,
+      "scrollWidth": 1018,
+      "text": 1389
+    },
+    {
+      "name": "Get Help / dark",
+      "theme": "dark",
+      "heading": "Help & User Guide",
+      "mainWidth": 1018,
+      "scrollWidth": 1018,
+      "text": 1166
+    },
+    {
+      "name": "Account / dark",
+      "theme": "dark",
+      "heading": "Local Profile",
+      "mainWidth": 1018,
+      "scrollWidth": 1018,
+      "text": 597
+    },
+    {
+      "name": "Supported Sites / dark",
+      "theme": "dark",
+      "heading": "Supported Sites & Directory",
+      "mainWidth": 1018,
+      "scrollWidth": 1018,
+      "text": 1885
+    },
+    {
+      "name": "Settings / dark",
+      "theme": "dark",
+      "heading": "Settings",
+      "mainWidth": 1024,
+      "scrollWidth": 1024,
+      "text": 419
+    },
+    {
+      "name": "Dashboard / light",
+      "theme": "light",
+      "heading": "DownloadHub Overview",
+      "mainWidth": 1018,
+      "scrollWidth": 1018,
+      "text": 850
+    },
+    {
+      "name": "New Download / light",
+      "theme": "light",
+      "heading": "New Download",
+      "mainWidth": 1018,
+      "scrollWidth": 1018,
+      "text": 381
+    },
+    {
+      "name": "Library / light",
+      "theme": "light",
+      "heading": "Download Library",
+      "mainWidth": 1024,
+      "scrollWidth": 1024,
+      "text": 585
+    },
+    {
+      "name": "Scheduled / light",
+      "theme": "light",
+      "heading": "Scheduled Downloads",
+      "mainWidth": 1018,
+      "scrollWidth": 1018,
+      "text": 771
+    },
+    {
+      "name": "Torrents / light",
+      "theme": "light",
+      "heading": "Torrent Manager",
+      "mainWidth": 1024,
+      "scrollWidth": 1024,
+      "text": 472
+    },
+    {
+      "name": "Browser / light",
+      "theme": "light",
+      "heading": "DownloadHub Embedded Browser",
+      "mainWidth": 1024,
+      "scrollWidth": 1024,
+      "text": 604
+    },
+    {
+      "name": "Search / light",
+      "theme": "light",
+      "heading": "Search & Discovery",
+      "mainWidth": 1018,
+      "scrollWidth": 1018,
+      "text": 926
+    },
+    {
+      "name": "Games / light",
+      "theme": "light",
+      "heading": "Games Catalogue",
+      "mainWidth": 1018,
+      "scrollWidth": 1018,
+      "text": 1131
+    },
+    {
+      "name": "Software / light",
+      "theme": "light",
+      "heading": "Software Catalogue",
+      "mainWidth": 1018,
+      "scrollWidth": 1018,
+      "text": 1388
+    },
+    {
+      "name": "Get Help / light",
+      "theme": "light",
+      "heading": "Help & User Guide",
+      "mainWidth": 1018,
+      "scrollWidth": 1018,
+      "text": 1165
+    },
+    {
+      "name": "Account / light",
+      "theme": "light",
+      "heading": "Local Profile",
+      "mainWidth": 1018,
+      "scrollWidth": 1018,
+      "text": 596
+    },
+    {
+      "name": "Supported Sites / light",
+      "theme": "light",
+      "heading": "Supported Sites & Directory",
+      "mainWidth": 1018,
+      "scrollWidth": 1018,
+      "text": 1884
+    },
+    {
+      "name": "Settings / light",
+      "theme": "light",
+      "heading": "Settings",
+      "mainWidth": 1024,
+      "scrollWidth": 1024,
+      "text": 418
+    },
+    {
+      "name": "Minimum supported window size: 1024 x 680"
+    },
+    {
+      "name": "Renderer submitted real aria2 HTTP download; 262144 bytes verified",
+      "sha256": "74b938e2c9b0ae3f2807e10f59f79a370a9c1ab36168baf7c236c9048c36556f"
+    },
+    {
+      "name": "Same-name real downloads preserve the first file and verify both payloads"
+    },
+    {
+      "name": "Privileged IPC rejects a second window even at the exact application URL"
+    },
+    {
+      "name": "New Download creates persistent schedule with custom filename"
+    },
+    {
+      "name": "WebContentsView navigation, bookmark drawer and isolation",
+      "tabs": 1
+    },
+    {
+      "name": "Theme persists across renderer reload"
+    }
+  ],
+  "errors": []
+}

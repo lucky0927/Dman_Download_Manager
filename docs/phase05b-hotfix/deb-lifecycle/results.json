@@ -1,0 +1,55 @@
+{
+  "binary": "/tmp/downloadhub-hotfix-installers-txluqdbq/deb/opt/DownloadHub/downloadhub",
+  "results": [
+    {
+      "case": "repeat-0",
+      "app": 58572,
+      "aria2": 58668,
+      "wrapper": 58546,
+      "forced": false,
+      "remaining": []
+    },
+    {
+      "case": "repeat-1",
+      "app": 58724,
+      "aria2": 58820,
+      "wrapper": 58698,
+      "forced": false,
+      "remaining": []
+    },
+    {
+      "case": "repeat-2",
+      "app": 58871,
+      "aria2": 58958,
+      "wrapper": 58837,
+      "forced": false,
+      "remaining": []
+    },
+    {
+      "case": "parent-SIGTERM",
+      "parent": 58981,
+      "parentExit": {
+        "code": 143,
+        "signal": null
+      },
+      "app": 59028,
+      "aria2": 59104,
+      "wrapper": 59002,
+      "remaining": []
+    },
+    {
+      "case": "parent-SIGKILL",
+      "parent": 59140,
+      "parentExit": {
+        "code": null,
+        "signal": "SIGKILL"
+      },
+      "app": 59185,
+      "aria2": 59274,
+      "wrapper": 59159,
+      "remaining": []
+    }
+  ],
+  "remaining": [],
+  "profilesRemovedAfterExit": true
+}

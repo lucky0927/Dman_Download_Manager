@@ -1,5 +1,4 @@
 import { DatabaseService } from '../database';
-import { DownloadService } from '../download/download-service';
 import type {
   AppSettings,
   BandwidthStateSnapshot,
@@ -9,14 +8,13 @@ import type {
 
 export interface BandwidthServiceCallbacks {
   getSettings: () => AppSettings;
-  saveSettings: (partial: Partial<AppSettings>) => boolean;
+  saveSettings: (partial: Partial<AppSettings>) => boolean | Promise<boolean>;
   onBandwidthUpdated?: (snapshot: BandwidthStateSnapshot) => void;
 }
 
 export class BandwidthService {
   constructor(
     private readonly db: DatabaseService,
-    private readonly downloadService: DownloadService,
     private readonly callbacks: BandwidthServiceCallbacks
   ) {}
 
@@ -53,6 +51,7 @@ export class BandwidthService {
     id: string,
     input: UpdateBandwidthProfileInput
   ): Promise<BandwidthStateSnapshot> {
+    const previous = this.db.getBandwidthProfileById(id);
     const updated = this.db.updateBandwidthProfile(id, input);
     if (!updated) {
       throw new Error('Bandwidth profile not found');
@@ -60,14 +59,15 @@ export class BandwidthService {
 
     const currentSettings = this.callbacks.getSettings();
     if (currentSettings.activeBandwidthProfileId === id) {
-      this.callbacks.saveSettings({
-        maxDownloadSpeedKbps: updated.maxDownloadKbps,
-        maxUploadSpeedKbps: updated.maxUploadKbps,
-      });
-      await this.downloadService.applyGlobalBandwidthLimits(
-        updated.maxDownloadKbps,
-        updated.maxUploadKbps
-      );
+      try {
+        if (!await this.callbacks.saveSettings({
+          maxDownloadSpeedKbps: updated.maxDownloadKbps,
+          maxUploadSpeedKbps: updated.maxUploadKbps,
+        })) throw new Error('Could not save bandwidth preferences');
+      } catch (error) {
+        if (previous) this.db.updateBandwidthProfile(id, previous);
+        throw error;
+      }
     }
 
     const snapshot = this.getSnapshot();
@@ -92,16 +92,11 @@ export class BandwidthService {
       throw new Error(`Bandwidth profile "${id}" does not exist`);
     }
 
-    this.callbacks.saveSettings({
+    if (!await this.callbacks.saveSettings({
       activeBandwidthProfileId: profile.id,
       maxDownloadSpeedKbps: profile.maxDownloadKbps,
       maxUploadSpeedKbps: profile.maxUploadKbps,
-    });
-
-    await this.downloadService.applyGlobalBandwidthLimits(
-      profile.maxDownloadKbps,
-      profile.maxUploadKbps
-    );
+    })) throw new Error('Could not save bandwidth preferences');
 
     const snapshot = this.getSnapshot();
     this.callbacks.onBandwidthUpdated?.(snapshot);

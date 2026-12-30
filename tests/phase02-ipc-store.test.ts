@@ -1,3 +1,4 @@
+import { ipcAuthorization, trustedIpcEvent } from './helpers/ipc';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import type { IpcMain } from 'electron';
 import {
@@ -122,6 +123,7 @@ describe('Phase 02 IPC Input Validation & Handler Security', () => {
     };
 
     registerIpcHandlers({
+      authorization: ipcAuthorization,
       ipcMain: fakeIpcMain,
       getDownloadService: () => fakeService as never,
       getDb: () => ({ getProfile: vi.fn(), saveProfile: vi.fn() }) as never,
@@ -151,13 +153,13 @@ describe('Phase 02 IPC Input Validation & Handler Security', () => {
       },
     });
 
-    await expect(handlers.get('shell:openExternal')!({}, 'file:///etc/passwd')).rejects.toThrow();
-    await expect(handlers.get('downloads:pause')!({}, '../bad')).rejects.toThrow();
+    await expect(handlers.get('shell:openExternal')!(trustedIpcEvent, 'file:///etc/passwd')).rejects.toThrow();
+    await expect(handlers.get('downloads:pause')!(trustedIpcEvent, '../bad')).rejects.toThrow();
     await expect(
-      handlers.get('downloads:add')!({}, { url: 'javascript:alert(1)' })
+      handlers.get('downloads:add')!(trustedIpcEvent, { url: 'javascript:alert(1)' })
     ).rejects.toThrow();
 
-    await handlers.get('downloads:add')!({}, { url: 'https://example.com/ok.zip' });
+    await handlers.get('downloads:add')!(trustedIpcEvent, { url: 'https://example.com/ok.zip' });
     expect(fakeService.addDownload).toHaveBeenCalledTimes(1);
   });
 });

@@ -1,3 +1,4 @@
+import { ipcAuthorization, trustedIpcEvent } from './helpers/ipc';
 // @vitest-environment node
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import type { IpcMain } from 'electron';
@@ -193,6 +194,7 @@ describe('Phase 03A SQLite Bulk Transactions, File Preservation & IPC Rejection'
     } as unknown as IpcMain;
 
     registerIpcHandlers({
+      authorization: ipcAuthorization,
       ipcMain: fakeIpcMain,
       getDownloadService: () => service,
       getDb: () => db,
@@ -222,9 +224,9 @@ describe('Phase 03A SQLite Bulk Transactions, File Preservation & IPC Rejection'
       },
     });
 
-    await expect(handlers.get('downloads:bulkDelete')!({}, [])).rejects.toThrow(/At least one/);
-    await expect(handlers.get('downloads:bulkDelete')!({}, 'not-an-array')).rejects.toThrow();
-    await expect(handlers.get('downloads:bulkDelete')!({}, ['../bad-id'])).rejects.toThrow();
-    await expect(handlers.get('downloads:bulkCancel')!({}, [123])).rejects.toThrow();
+    await expect(handlers.get('downloads:bulkDelete')!(trustedIpcEvent, [])).rejects.toThrow(/At least one/);
+    await expect(handlers.get('downloads:bulkDelete')!(trustedIpcEvent, 'not-an-array')).rejects.toThrow();
+    await expect(handlers.get('downloads:bulkDelete')!(trustedIpcEvent, ['../bad-id'])).rejects.toThrow();
+    await expect(handlers.get('downloads:bulkCancel')!(trustedIpcEvent, [123])).rejects.toThrow();
   });
 });

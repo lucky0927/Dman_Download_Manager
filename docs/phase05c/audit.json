@@ -1,0 +1,91 @@
+{
+  "date": "2026-12-30",
+  "branch": "main",
+  "head": "c2b72d8bdfba07435da4d055715489d3242013de",
+  "origin": "https://github.com/lucky0927/Dman_Download_Manager.git",
+  "liveRemoteMainMatched": true,
+  "ahead": 0,
+  "behind": 0,
+  "initial": {
+    "modifiedTracked": 57,
+    "untracked": 139,
+    "trackedPaths": 108,
+    "snapshotFiles": 247
+  },
+  "final": {
+    "modifiedTracked": 58,
+    "untracked": 148,
+    "staged": 0,
+    "proposedCommitFiles": 206,
+    "nonIgnoredFiles": 256
+  },
+  "objects": {
+    "headNotOnRemotes": {
+      "objects": 0,
+      "blobs": 0,
+      "atLeast50MiB": [],
+      "largest": null
+    },
+    "allReachableIncludingToolRefs": {
+      "objects": 477,
+      "blobs": 335,
+      "atLeast50MiB": [],
+      "largest": {
+        "bytes": 5649408,
+        "path": "resources/bin/win32/aria2c.exe"
+      }
+    }
+  },
+  "largestWorkingFile": {
+    "path": "resources/bin/win32/aria2c.exe",
+    "bytes": 5649408
+  },
+  "preexistingFilesChangedThisTask": [
+    ".github/workflows/package.yml",
+    ".gitignore",
+    "PROJECT_STATUS.md",
+    "docs/DEVELOPMENT_LOG.md"
+  ],
+  "preexistingFilesByteIdentical": 243,
+  "newFilesThisTask": [
+    "docs/phase05c/CI_READINESS.md",
+    "docs/phase05c/COMMIT_FILES.txt",
+    "docs/phase05c/GIT_READINESS.md",
+    "docs/phase05c/LINUX_PORTABILITY.md",
+    "docs/phase05c/WINDOWS_TEST_PLAN.md",
+    "docs/phase05c/audit.json",
+    "docs/phase05c/linux-elf-audit.json",
+    "docs/phase05c/verification.json",
+    "scripts/hash-installers.mjs"
+  ],
+  "credentialPatternFindings": [],
+  "trackedSensitiveOrGeneratedFiles": [],
+  "localHomePathTextFiles": [
+    "PROJECT_STATUS.md",
+    "docs/DEVELOPMENT_LOG.md",
+    "docs/phase05b-hotfix/VERIFICATION.md",
+    "docs/phase05b-hotfix/epipe-after.json",
+    "docs/phase05b-hotfix/epipe-before.json",
+    "docs/phase05b-hotfix/log-index.json",
+    "docs/phase05b-hotfix/packaged-lifecycle/results.json",
+    "docs/phase05b-hotfix/source-identity.json",
+    "docs/phase05b-hotfix/source-lifecycle/results.json",
+    "docs/phase05b/ROLLBACK.md",
+    "docs/phase05b/VERIFICATION.md",
+    "docs/phase05b/log-index.json",
+    "docs/phase05b/native-build.json",
+    "docs/phase05b/source-identity.json",
+    "docs/phase05b/sqlite-baseline.json",
+    "docs/phase05b/sqlite-upgrade-results.json"
+  ],
+  "historicalScreenshotsOCRReviewed": 21,
+  "historicalScreenshotsShowingOwnerDownloadsPath": [
+    "docs/phase05/screenshots/new-download-light.png",
+    "docs/phase05b/screenshots/new-download-dark.png",
+    "docs/phase05b/screenshots/new-download-light.png"
+  ],
+  "metadataDisclosureApproved": false,
+  "committed": false,
+  "pushed": false,
+  "workflowTriggered": false
+}

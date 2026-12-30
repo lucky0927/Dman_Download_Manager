@@ -1,0 +1,55 @@
+{
+  "binary": "/home/ravana/Projects/Dman/node_modules/electron/dist/electron",
+  "results": [
+    {
+      "case": "repeat-0",
+      "app": 52645,
+      "aria2": 52739,
+      "wrapper": 52616,
+      "forced": false,
+      "remaining": []
+    },
+    {
+      "case": "repeat-1",
+      "app": 52934,
+      "aria2": 53013,
+      "wrapper": 52908,
+      "forced": false,
+      "remaining": []
+    },
+    {
+      "case": "repeat-2",
+      "app": 53075,
+      "aria2": 53154,
+      "wrapper": 53049,
+      "forced": false,
+      "remaining": []
+    },
+    {
+      "case": "parent-SIGTERM",
+      "parent": 53186,
+      "parentExit": {
+        "code": 143,
+        "signal": null
+      },
+      "app": 53232,
+      "aria2": 53312,
+      "wrapper": 53205,
+      "remaining": []
+    },
+    {
+      "case": "parent-SIGKILL",
+      "parent": 53344,
+      "parentExit": {
+        "code": null,
+        "signal": "SIGKILL"
+      },
+      "app": 53400,
+      "aria2": 53487,
+      "wrapper": 53363,
+      "remaining": []
+    }
+  ],
+  "remaining": [],
+  "profilesRemovedAfterExit": true
+}

@@ -1,3 +1,4 @@
+import { ipcAuthorization, trustedIpcEvent } from './helpers/ipc';
 // @vitest-environment node
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import type { IpcMain } from 'electron';
@@ -598,6 +599,7 @@ describe('Phase 03B Torrent Service, Queue, Monitor & Restart Recovery (Mocked R
     } as unknown as IpcMain;
 
     registerIpcHandlers({
+      authorization: ipcAuthorization,
       ipcMain: fakeIpcMain,
       getDownloadService: () => service,
       getDb: () => db,
@@ -618,14 +620,14 @@ describe('Phase 03B Torrent Service, Queue, Monitor & Restart Recovery (Mocked R
       },
     });
 
-    await expect(handlers.get('torrent:previewMagnet')!({}, 'http://bad.com')).rejects.toThrow();
-    await expect(handlers.get('torrent:add')!({}, { sourceType: 'invalid' })).rejects.toThrow();
+    await expect(handlers.get('torrent:previewMagnet')!(trustedIpcEvent, 'http://bad.com')).rejects.toThrow();
+    await expect(handlers.get('torrent:add')!(trustedIpcEvent, { sourceType: 'invalid' })).rejects.toThrow();
     await expect(
-      handlers.get('torrent:add')!({}, { sourceType: 'torrent', torrentToken: '../bad' })
+      handlers.get('torrent:add')!(trustedIpcEvent, { sourceType: 'torrent', torrentToken: '../bad' })
     ).rejects.toThrow();
-    await expect(handlers.get('torrent:getDetails')!({}, '../bad')).rejects.toThrow();
+    await expect(handlers.get('torrent:getDetails')!(trustedIpcEvent, '../bad')).rejects.toThrow();
     await expect(
-      handlers.get('torrent:updateOptions')!({}, t1.id, { seedRatio: -1 })
+      handlers.get('torrent:updateOptions')!(trustedIpcEvent, t1.id, { seedRatio: -1 })
     ).rejects.toThrow();
   });
 });

@@ -169,6 +169,7 @@ export class Aria2Manager {
   private startingPromise: Promise<boolean> | null = null;
   private healthTimer: ReturnType<typeof setInterval> | null = null;
   private restartTimestamps: number[] = [];
+  private readonly closedProcesses = new WeakSet<ChildProcess>();
 
   constructor(
     private options: Aria2ManagerOptions,
@@ -207,6 +208,8 @@ export class Aria2Manager {
   getRpcPort(): number | null {
     return this.port;
   }
+
+  getProcessId(): number | null { return this.process?.pid ?? null; }
 
   getRpcClient(): Aria2RpcClientInterface {
     if (!this.rpcClient || !this.connected) {
@@ -337,6 +340,7 @@ export class Aria2Manager {
 
     let stderrBuffer = '';
     const child = this.process;
+    child.once('close', () => this.closedProcesses.add(child));
     child.stderr?.on('data', (chunk: Buffer) => {
       stderrBuffer += chunk.toString();
       if (stderrBuffer.length > 2048) {
@@ -469,35 +473,47 @@ export class Aria2Manager {
     }
   }
 
-  private async terminateProcess(): Promise<void> {
-    const proc = this.process;
-    this.process = null;
-    if (!proc) return;
+  private async terminateProcess(proc = this.process): Promise<void> {
+    if (this.process === proc) this.process = null;
+    if (!proc || this.closedProcesses.has(proc)) return;
 
-    await new Promise<void>((resolve) => {
+    await new Promise<void>((resolve, reject) => {
       let settled = false;
+      let forced = false;
+      const fail = (error: Error) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer); clearTimeout(deadline);
+        proc.removeListener('close', done);
+        reject(error);
+      };
       const done = () => {
         if (settled) return;
         settled = true;
         clearTimeout(timer);
-        resolve();
+        clearTimeout(deadline);
+        if (forced) reject(new Error('aria2 required forced termination'));
+        else resolve();
       };
 
       const timer = setTimeout(() => {
+        forced = true;
         try {
           proc.kill('SIGKILL');
-        } catch {
-          // Ignore already exited
+        } catch (error) {
+          if ((error as NodeJS.ErrnoException).code !== 'ESRCH') fail(error as Error);
         }
-        done();
       }, 1500);
+      const deadline = setTimeout(() => {
+        fail(new Error('aria2 process did not close after termination'));
+      }, 4000);
 
-      proc.once('exit', done);
+      proc.once('close', done);
 
       try {
-        proc.kill('SIGTERM');
-      } catch {
-        done();
+        if (proc.exitCode === null && proc.signalCode === null) proc.kill('SIGTERM');
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== 'ESRCH') fail(error as Error);
       }
     });
   }
@@ -505,6 +521,7 @@ export class Aria2Manager {
   async stop(): Promise<void> {
     this.stopping = true;
     this.stopHealthMonitor();
+    const proc = this.process;
 
     if (this.connected && this.rpcClient) {
       try {
@@ -516,7 +533,7 @@ export class Aria2Manager {
 
     this.connected = false;
     this.rpcClient = null;
-    await this.terminateProcess();
+    await this.terminateProcess(proc);
     this.version = 'aria2 (Stopped)';
     this.events.onStatusChanged?.();
   }

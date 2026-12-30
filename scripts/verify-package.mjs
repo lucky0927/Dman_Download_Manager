@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, '..');
-const releaseDir = path.join(rootDir, 'release');
+const releaseDir = path.resolve(process.env.DOWNLOADHUB_RELEASE_DIR || path.join(rootDir, 'release'));
 const checksums = JSON.parse(
   fs.readFileSync(path.join(rootDir, 'resources', 'bin', 'checksums.json'), 'utf8')
 );

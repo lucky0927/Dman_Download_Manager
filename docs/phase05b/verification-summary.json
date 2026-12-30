@@ -1,0 +1,43 @@
+{
+  "focused": {
+    "files": 4,
+    "tests": 32,
+    "passed": true
+  },
+  "fullSuite": {
+    "files": 21,
+    "tests": 142,
+    "passed": true,
+    "baselineTestsRetained": 141
+  },
+  "runtime": {
+    "assertions": 37,
+    "passed": true,
+    "rendererErrors": []
+  },
+  "packagedSmoke": {
+    "runs": 3,
+    "scenarios": 6,
+    "passed": true
+  },
+  "installerContent": {
+    "filesPerInstaller": 180,
+    "allHashesMatch": true
+  },
+  "typecheck": true,
+  "productionBuild": true,
+  "checksumsAndLicenses": true,
+  "schemaMigrations": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "windowsExecuted": false,
+  "publicReleaseCertified": false,
+  "criticalRecoveryHashesVerified": 6,
+  "sourceIdentityVerified": true,
+  "artifactHashesVerified": true,
+  "finalGitDiffCheck": true
+}

@@ -1,4 +1,4 @@
-import { spawn, spawnSync, execFileSync } from 'node:child_process';
+import { spawnSync, execFileSync } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import http from 'node:http';
@@ -6,11 +6,13 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import Database from 'better-sqlite3';
+import { launchVerificationProcess } from './verification-process.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, '..');
-const binaryPath = path.join(rootDir, 'release', 'linux-unpacked', 'downloadhub');
-const sandboxHelperPath = path.join(rootDir, 'release', 'linux-unpacked', 'chrome-sandbox');
+const releaseDir = path.resolve(process.env.DOWNLOADHUB_RELEASE_DIR || path.join(rootDir, 'release'));
+const binaryPath = path.join(releaseDir, 'linux-unpacked', 'downloadhub');
+const sandboxHelperPath = path.join(releaseDir, 'linux-unpacked', 'chrome-sandbox');
 
 if (!fs.existsSync(binaryPath)) {
   console.error(`ERROR: Packaged binary not found at ${binaryPath}. Run "npm run package:linux" first.`);
@@ -109,83 +111,27 @@ async function waitUntil(fn, timeoutMs = 20_000, intervalMs = 250) {
   throw new Error(`Timed out after ${timeoutMs}ms waiting for smoke condition`);
 }
 
-function launchPackagedApp(args, xvfbErrPath) {
-  const useXvfb = hasCommand('xvfb-run');
-  const cmd = useXvfb ? 'xvfb-run' : binaryPath;
-  const finalArgs = useXvfb ? ['-a', '-e', xvfbErrPath, binaryPath, ...args] : args;
-
-  const childEnv = {
-    ...process.env,
-    ELECTRON_ENABLE_LOGGING: '1',
-    ELECTRON_ENABLE_STACK_DUMPING: '1',
-  };
-  delete childEnv.ELECTRON_RUN_AS_NODE;
-
-  const child = spawn(cmd, finalArgs, {
-    stdio: ['ignore', 'pipe', 'pipe'],
-    detached: process.platform !== 'win32',
-    env: childEnv,
-  });
-
-  let stdout = '';
-  let stderr = '';
-  const exitState = { exited: false, code: null, signal: null };
-  child.stdout?.on('data', (d) => {
-    stdout += d.toString();
-  });
-  child.stderr?.on('data', (d) => {
-    stderr += d.toString();
-  });
-  child.once('exit', (code, signal) => {
-    exitState.exited = true;
-    exitState.code = code;
-    exitState.signal = signal;
-  });
-
-  const killTree = (sig) => {
-    if (process.platform !== 'win32' && child.pid) {
-      try {
-        process.kill(-child.pid, sig);
-        return;
-      } catch {
-        // Fallback to direct kill
-      }
-    }
-    try {
-      child.kill(sig);
-    } catch {
-      // Ignore
-    }
-  };
-
-  return {
-    child,
-    exitState,
-    commandInfo: { cmd, args: finalArgs },
-    getLogs: () => {
-      let xvfbErr = '';
-      try {
-        if (useXvfb && fs.existsSync(xvfbErrPath)) {
-          xvfbErr = fs.readFileSync(xvfbErrPath, 'utf8');
+const processRecords = [];
+function launchPackagedApp(args, label) {
+  const managed = launchVerificationProcess(binaryPath, args, { cwd: rootDir });
+  let completion;
+  return { ...managed,
+    stopCleanly: () => {
+      if (!completion) completion = (async () => {
+        const result = await managed.stop();
+        const record = { pid: result.pid, code: result.code, signal: result.signal, forced: result.forced, remaining: result.remaining };
+        processRecords.push(record);
+        if (process.env.DOWNLOADHUB_VERIFICATION_OUTPUT) {
+          fs.mkdirSync(process.env.DOWNLOADHUB_VERIFICATION_OUTPUT, { recursive: true });
+          fs.writeFileSync(path.join(process.env.DOWNLOADHUB_VERIFICATION_OUTPUT, path.basename(label) + '.log'), result.stdout + result.stderr);
         }
-      } catch {
-        // Ignore read error
-      }
-      return { stdout, stderr, xvfbErr };
-    },
-    stopCleanly: async () => {
-      if (exitState.exited || child.exitCode !== null || child.signalCode !== null) return;
-      killTree('SIGTERM');
-      await new Promise((resolve) => {
-        const timer = setTimeout(() => {
-          killTree('SIGKILL');
-          resolve();
-        }, 5000);
-        child.once('exit', () => {
-          clearTimeout(timer);
-          resolve();
-        });
-      });
+        if (result.code !== 0 || result.signal) throw new Error('Packaged app did not exit cleanly: ' + JSON.stringify(record));
+        if (/write EPIPE|Uncaught Exception|Failed to load settings|Render frame was disposed/i.test(result.stdout + result.stderr)) {
+          throw new Error('Unexpected packaged main-process diagnostics: ' + result.stdout + result.stderr);
+        }
+        return result;
+      })();
+      return completion;
     },
   };
 }
@@ -310,12 +256,15 @@ async function run() {
     // 2. Upgrade / preserve test: pre-seed userDataUpgrade with existing v5 DB + sentinel schedule row
     console.log(`[Smoke 2/2] Running upgrade/preservation smoke test on existing v5 DB=${userDataUpgrade}`);
     fs.mkdirSync(userDataUpgrade, { recursive: true });
-    fs.copyFileSync(dbPathFresh, path.join(userDataUpgrade, 'downloadhub.db'));
-    for (const suffix of ['-wal', '-shm']) {
-      if (fs.existsSync(dbPathFresh + suffix)) {
-        fs.copyFileSync(dbPathFresh + suffix, path.join(userDataUpgrade, `downloadhub.db${suffix}`));
-      }
-    }
+    // An optional generated baseline lets the packaged runtime exercise an actual
+    // older-runtime fixture. The source is read-only and copied through SQLite.
+    const upgradeFixture = process.env.DOWNLOADHUB_SMOKE_BASELINE_DB || dbPathFresh;
+    const sourceDb = new Database(upgradeFixture, { readonly: true });
+    const expectedDownload = sourceDb.prepare('SELECT id, file_name, status, completed_length, total_length FROM downloads ORDER BY id LIMIT 1').get();
+    if (!expectedDownload) throw new Error('Upgrade fixture must contain a persisted download');
+    try {
+      await sourceDb.backup(path.join(userDataUpgrade, 'downloadhub.db'));
+    } finally { sourceDb.close(); }
 
     const seedDb = new Database(path.join(userDataUpgrade, 'downloadhub.db'));
     seedDb
@@ -355,8 +304,8 @@ async function run() {
       const checkDb = new Database(path.join(userDataUpgrade, 'downloadhub.db'), { readonly: true });
       try {
         const preservedDownload = checkDb
-          .prepare("SELECT status FROM downloads WHERE file_name = 'smoke-payload.bin'")
-          .get();
+          .prepare('SELECT id, file_name, status, completed_length, total_length FROM downloads WHERE id = ?')
+          .get(expectedDownload.id);
         const preservedSched = checkDb
           .prepare("SELECT name FROM scheduled_downloads WHERE id = 'upgrade-sentinel'")
           .get();
@@ -364,7 +313,7 @@ async function run() {
           .prepare('SELECT version FROM schema_migrations ORDER BY version ASC')
           .all()
           .map((r) => r.version);
-        if (preservedDownload && preservedSched && migrations.length === 5) {
+        if (JSON.stringify(preservedDownload) === JSON.stringify(expectedDownload) && preservedSched && migrations.length === 5) {
           return { preservedDownload, preservedSched, migrations };
         }
       } finally {
@@ -388,10 +337,14 @@ async function run() {
     await upgradeProc.stopCleanly();
     console.log('OK [Smoke 2/2]: Existing v5 database records (downloads + scheduled_downloads) preserved across packaged launch.');
   } finally {
-    await freshProc?.stopCleanly();
-    await upgradeProc?.stopCleanly();
+    const cleanups = await Promise.allSettled([freshProc?.stopCleanly(), upgradeProc?.stopCleanly()]);
     server.closeAllConnections?.();
     server.close();
+    if (process.env.DOWNLOADHUB_VERIFICATION_OUTPUT) {
+      fs.writeFileSync(path.join(process.env.DOWNLOADHUB_VERIFICATION_OUTPUT, 'smoke-processes.json'), JSON.stringify(processRecords, null, 2));
+    }
+    const failures = cleanups.filter(result => result.status === 'rejected');
+    if (failures.length) throw new AggregateError(failures.map(result => result.reason), 'Packaged process cleanup failed; fixture retained at ' + tmpBase);
     fs.rmSync(tmpBase, { recursive: true, force: true });
   }
 }

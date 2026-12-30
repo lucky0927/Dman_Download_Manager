@@ -6,6 +6,7 @@ import { useDownloadsStore } from '../store/useDownloadsStore';
 import { useSchedulerStore } from '../store/useSchedulerStore';
 import { useBandwidthStore } from '../store/useBandwidthStore';
 import { useNavStore } from '../store/useNavStore';
+import { useToastStore } from '../store/useToastStore';
 import type { NavSection } from '../types';
 
 const VALID_NAV_SECTIONS = new Set<NavSection>([
@@ -35,6 +36,7 @@ export const App: React.FC = () => {
   const fetchTrayStatus = useBandwidthStore((state) => state.fetchTrayStatus);
   const subscribeToBandwidth = useBandwidthStore((state) => state.subscribeToUpdates);
   const setActiveSection = useNavStore((state) => state.setActiveSection);
+  const addToast = useToastStore((state) => state.addToast);
 
   useEffect(() => {
     initTheme();
@@ -54,11 +56,30 @@ export const App: React.FC = () => {
         }
       }) ?? (() => {});
 
+    const unsubscribeDownloadEvents =
+      window.electronAPI?.onDownloadEvent?.((event) => {
+        const name = event.download.fileName || event.download.name || 'Download';
+        if (event.type === 'completed') {
+          addToast({
+            variant: 'success',
+            title: 'Download Complete',
+            message: name,
+          });
+        } else if (event.type === 'failed') {
+          addToast({
+            variant: 'error',
+            title: 'Download Failed',
+            message: `${name}${event.download.errorMessage ? ` — ${event.download.errorMessage}` : ''}`,
+          });
+        }
+      }) ?? (() => {});
+
     return () => {
       unsubscribeDownloads();
       unsubscribeScheduler();
       unsubscribeBandwidth();
       unsubscribeNav();
+      unsubscribeDownloadEvents();
     };
   }, [
     initTheme,
@@ -71,6 +92,7 @@ export const App: React.FC = () => {
     fetchTrayStatus,
     subscribeToBandwidth,
     setActiveSection,
+    addToast,
   ]);
 
   return <Layout />;

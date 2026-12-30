@@ -2,9 +2,113 @@
 
 ## 1. Project Overview
 - **Application Name**: DownloadHub
-- **Description**: High-performance, cross-platform desktop download manager built on Electron 33, React 18, Vite 6, TypeScript 5, Tailwind CSS 3, Zustand 5, and SQLite (`better-sqlite3`).
-- **Current Phase**: Phase 04B Completed + Linux CI Passed (`48752203849`) + Windows Test Mode-Handling Fix Applied
+- **Description**: High-performance, cross-platform desktop download manager built on Electron 45, React 18, Vite 6, TypeScript 5, Tailwind CSS 3, Zustand 5, and SQLite (`better-sqlite3`).
+- **Current Phase**: Phase 05C.1 – Git/Windows CI preparation verified locally; approval and Windows acceptance pending
 - **Target OS**: Linux (Ubuntu, Debian, Kali) & Windows (10/11)
+
+
+## Current status — Phase 05C.1 (30 December 2026)
+
+Readiness reports: [Git audit and exact proposed commands](docs/phase05c/GIT_READINESS.md), [CI inspection/results and Windows artifact download](docs/phase05c/CI_READINESS.md), [Windows 11 manual plan](docs/phase05c/WINDOWS_TEST_PLAN.md), [Linux portability](docs/phase05c/LINUX_PORTABILITY.md). The reviewed pending-file inventory is [COMMIT_FILES.txt](docs/phase05c/COMMIT_FILES.txt). No staging, commit, push, stash, reset, publication or Actions dispatch occurred; stop here pending owner approval.
+
+- **Repository:** initial 57 modified tracked /139 untracked exactly matched the recorded hotfix baseline. main and live origin/main both point to c2b72d8b; zero ahead/behind and no HEAD-only unpushed objects. No >=50 MiB source/Git blobs or tracked generated trees, databases, credentials, environment files, private logs or recovery archives found. Largest required binary is the 5,649,408-byte Windows aria2 EXE. Historical evidence contains local-path metadata in 16 text files and three screenshots; these disclosures are explicitly listed for publication review, not silently edited away.
+- **Prepared changes:** Windows CI selects the documented VS 2022 runner, validates its existing Python/C++/SDK tools and exports a resolved Python path. Independent checksum/type/test steps prevent PowerShell from masking earlier failures. Both package jobs generate/upload SHA256SUMS; missing expected artifacts fail. Workflow permission is contents:read. Added local database/credential/recovery ignore rules. No dependency/action upgrade or application/runtime/UI change.
+- **Fresh local checks:** installed-version SQLite source rebuild, TypeScript, **152 tests /22 files**, production build, all three binary/license checks, six checksum-script fixture checks, **37 sandboxed runtime assertions**, zero remaining application/aria2/Xvfb candidates and git diff --check passed. Historical evidence/installers were preserved; existing hotfix installer hashes were rechecked. Full evidence: [verification.json](docs/phase05c/verification.json). The earlier 20 lifecycle and six packaged cases remain historical hotfix evidence, not newly rerun packaging claims.
+- **Windows limits:** lockfile engine ranges accept host Node 22.12+ in the 22 series; local execution used Node 24.20.0. Fresh Node 22 npm ci, MSVC rebuild, NSIS, native Windows execution and manual Windows 11 acceptance await approved CI/testing. Four existing POSIX ownership tests remain Linux-only (Windows baseline: 148 enabled/four skips); all 152 definitions retained. Supervisor SIGTERM/process-tree/fd lifetime handling is not certified on Windows; normal application/tray Quit must be tested separately.
+- **Linux finding:** current local SQLite/aria2 require GLIBC 2.38 and bundled aria2 additionally GLIBCXX_3.4.32 and **libxml2.so.16**. Ubuntu 24.04 and stock Debian 13 cannot be called bundled-engine compatible from GLIBC alone. Existing system-aria2 fallback may allow operation/CI success. No full minimum distro version is certified; Ubuntu 26.04 LTS is a candidate for full bundled dependency qualification, Debian 13 needs separate fallback/backports qualification, and only the current Kali host is verified. No system/library replacement occurred.
+- **Preserved:** Electron 45.8.2, better-sqlite3 13.2.0, migrations 1–5, all application/test source, renderer design, binaries/icons/licenses and earlier evidence. Recovery source/diff/status/247-file snapshot is retained outside the repository. No owner live database or download was used. Approval of the proposed commit/push (including disclosed evidence metadata), successful Windows CI, completed Windows acceptance and Linux portability/desktop qualification remain gates; no public-release certification is declared.
+
+## Verified baseline — Phase 05B.1 (28 December 2026)
+
+The EPIPE investigation confirmed that the old verifier waited for xvfb-run rather than Electron, then removed the profile and closed pipes too early. Inherited Wayland could also put verification windows on the real desktop. **The prior Phase 05B clean-exit claim was incorrect and is superseded by this investigation.** Original individual dialog PIDs/warning text were not retained; the old ASAR reproduced seven uncaught EPIPE errors in an isolated fault probe.
+
+- **Hotfix verified:** the same probe against the fresh hotfix AppImage produced zero uncaught EPIPE errors and zero error dialogs, retained warning/settings-failure diagnostics, and rejected failed settings retrieval instead of returning defaults. Main handles only output-stream EPIPE, preserves unrelated failures, coordinates shutdown and awaits aria2/SQLite closure. No global uncaught-exception suppression or security relaxation was added.
+- **Verification:** 152 tests / 22 files (all original 142 retained), TypeScript/build/checksums, 37 sandboxed UI assertions, **20 actual Electron/aria2 lifecycle cases** and **six packaged smoke scenarios** passed. Repeated runs and verifier-parent SIGTERM/SIGKILL cases confirmed settings persistence, complete shutdown and zero surviving owned processes. The final process audit found no live DownloadHub/aria2/verifier/Xvfb processes.
+- **Fresh installers:** AppImage and DEB under `release/phase05b-hotfix/`; hashes/source identity are recorded. Extracted AppImage and DEB execution were tested. The earlier `release/phase05b/` artifacts remain preserved for diagnosis and contain the known lifecycle/EPIPE issue.
+- **Preserved:** Electron 45.8.2, better-sqlite3 13.2.0, migrations 1–5, renderer redesign, binaries/licenses and 110 protected source/assets/historical-evidence files. No owner live database/download was used. No dependency/system installation, commit, push, stash, reset or publication occurred.
+- **Still pending:** Windows NSIS/runtime; native desktop and actual distro installation/version QA; Wayland, AppImage/FUSE, dialogs/tray/notifications/shell integration and branding. GLIBC 2.38 portability limitations remain. These Linux hotfix results do not certify a public cross-platform release.
+
+Evidence: [hotfix verification](docs/phase05b-hotfix/VERIFICATION.md), [summary](docs/phase05b-hotfix/verification-summary.json), [fresh hashes](docs/phase05b-hotfix/artifacts.json), [final process audit](docs/phase05b-hotfix/process-audit-final.json). Recovery: `/home/ravana/DownloadHub-recovery/phase05b-hotfix-ycayi5l0` plus retained earlier full recovery.
+
+## Historical Phase 05B status (28 December 2026)
+
+Electron is now pinned to **45.8.2** and better-sqlite3 to **13.2.0**. Existing Builder 25.1.8/Rebuild 4.2.1 and all unrelated direct dependency versions are retained. The exact runtime was evaluated in an isolated sibling workspace, then the verified dependency tree was adopted. Durable recovery preserves all original source, dirty changes, previous dependencies/native addon/build/installers and the earlier Phase 05A archive.
+
+- **Verified:** TypeScript, **142 tests across 21 files** (all original 141 retained), production build, binary/license checks, **37 sandboxed runtime assertions**, old/new SQLite fixture preservation, exact-target native loading and git diff --check.
+- **Fresh Linux artifacts:** AppImage and DEB in `release/phase05b/`, package verification passed; both extracted installers match all 180 unpacked files. Six packaged smoke scenarios passed across unpacked, AppImage-extracted and DEB-extracted binaries, using fresh and older-runtime fixture profiles. This verifies local Linux x64 execution, not OS installation acceptance.
+- **Preserved:** Phase 05 renderer, light/dark tokens, bundled binaries/licenses and historical Phase 05/05A evidence; migrations remain 1–5. Strict intended-window/main-frame/exact-URL IPC and sandbox/isolation remain intact. No live owner profile/download was used.
+- **Remaining gates:** Windows NSIS/Windows 11/10 execution; actual Ubuntu/Debian/Kali distribution/version and installation checks; AppImage/FUSE; native dialogs/shell/tray/notification behavior; branding review. Local SQLite and existing aria2 have GLIBC 2.38 requirements, so older distro support is not certified. First headless capture timeout and metadata-only DEB failure were resolved/retried and remain documented.
+- **Git/publication:** working tree remains uncommitted on main at c2b72d8b (55 modified tracked / 76 untracked files, including prior work). No push/CI trigger, release publication, stash, reset, additional dependency or system installation occurred. Windows workflow preparation is not a new successful Windows build.
+
+Evidence: [verification](docs/phase05b/VERIFICATION.md), [changes](docs/phase05b/CHANGES.md), [dependency report](docs/phase05b/DEPENDENCY_REPORT.md), [artifact hashes](docs/phase05b/artifacts.json), [rollback](docs/phase05b/ROLLBACK.md). Recommended next work is platform acceptance/portability before new features. Public-release readiness is not declared.
+
+## Historical Phase 05A status (28 December 2026)
+
+The approved stabilization implementation preserves the existing Phase 05 renderer. Current evidence and boundaries are in [docs/phase05a/VERIFICATION.md](docs/phase05a/VERIFICATION.md); architecture, testing procedures, roadmap and changes are indexed in [README.md](README.md).
+
+### Implemented fixes
+- Direct-download filenames use exclusive filesystem reservations and durable ownership metadata. Unknown existing payloads/control files are preserved. Automatic stale-fragment deletion was removed. Fresh transfers cannot treat a late-arriving unrelated file as a resumable partial; owned partials resume only when payload/control identities match.
+- Legacy database migration snapshots through SQLite, including committed WAL pages, and validates before atomic no-replace publication. Failure is explicit; the original database is retained. No schema migration was added; versions 1–5 remain intact.
+- Privileged IPC requires the intended application WebContents, its current main frame and exact configured application location. Arbitrary file URLs, unrelated localhost pages and missing frames are rejected. Packaged builds ignore the development URL environment setting. Context isolation, renderer sandboxing, disabled Node integration and the restricted preload remain intact.
+- Download dispatch/resume/retry decisions are coordinated. Live RPC/persistence failures propagate; engine settings are rolled back on failed persistence. Unconfirmed global rollback stops the engine and restores persisted startup options instead of claiming success.
+- Failed submissions retain form values; queued/waiting messages reflect returned state. Unsupported metadata-extraction claims, unsourced catalogue ratings and fixed software version labels were corrected without undoing the visual design.
+
+### Verification and release status
+- Current source verification: TypeScript passed; **20 test files / 141 tests passed**; renderer/main/preload production build passed; all bundled checksums/license checks passed; **34 sandboxed Electron runtime assertions passed**; `git diff --check` passed. The approved Phase 05A stabilization scope is verified on Linux. Fixtures/profiles are isolated; no live user database was used.
+- Historical `docs/phase05/` evidence is preserved. Existing `release/` installers date from 11 December and have not been regenerated with Phase 05/05A changes.
+- Contrary to older pending statements below, committed revision `c2b72d8` passed both Linux and Windows packaging in [GitHub Actions run 48754059740](https://github.com/lucky0927/Dman_Download_Manager/actions/runs/48754059740). This does not verify the newer uncommitted renderer/stabilization code or Windows 11 manual installation/runtime.
+- Electron remains **33.4.11**, outside its supported lifetime. [Phase 05B](docs/PHASE05B_ELECTRON_UPGRADE.md) proposes a supported runtime/native-addon assessment. No runtime/dependency upgrade was performed.
+- Remaining blockers: fresh installers; Windows 10/11 and actual Ubuntu/Debian/Kali install/upgrade/uninstall/runtime evidence; native dialogs/shell/tray QA; final branding review and reconciliation with the older icon palette; Linux bundled-library/AppImage portability. Authenticated browser downloads still do not transfer cookies/headers to aria2 and remain future work.
+- Git remains on `main` at `c2b72d8b` with the owner's original changes plus Phase 05A work uncommitted. Recovery archive and exact session changes are recorded in the development log. No push, commit, stash or destructive Git operation occurred.
+
+**Historical record follows.** Earlier phase counts and pending-platform statements are historical; the current Phase 05B.1 status above is authoritative.
+
+---
+
+## 1A. Phase 05 – Reference-Based UI/UX Redesign
+
+### Scope and plan
+- Continued the existing application and the renderer changes already present in the workspace. No project replacement, database reset, schema change, engine replacement, or IPC contract changes.
+- Inspected all four supplied HTML prototypes: `downloadhub_modern_dashboard_reference_style/code.html`, `downloadhub_modern_dashboard_dark_mode/code.html`, `new_download_light_mode/code.html`, and `new_download_dark_mode/code.html` from `stitch_modern_ui_download_manager.zip`. Prototype statistics, tasks and buttons remain reference material only.
+- Detailed implementation plan: [PHASE05_PLAN.md](PHASE05_PLAN.md). Visual evidence and reproducible checks: [docs/phase05/VERIFICATION.md](docs/phase05/VERIFICATION.md).
+
+### Design system and implemented pages
+- **Shared shell and both themes**: reference teal `#0F3D3E`, mint `#9FE5D9`, lime `#D3EE9E`; light surfaces `#F2F8F7 / #EAF3F1 / #FFFFFF`; dark surfaces `#111215 / #16171B / #1C1D22`. Semantic foreground, background, status, pastel, border, radius, spacing and shadow tokens support all renderer routes. Sidebar uses the reference 256px width, grouped pill navigation, live badges, local account and real engine state. Header search, theme toggle, title bar and bandwidth/profile status bar remain connected.
+- **Dashboard**: four reference metric cards, live throughput and retained session history, queued/active/failed/completed counts, record-derived storage donut, real filesystem free/total capacity, seven-day completed-file volume, recent-task filters and queue controls. Analytics use received bytes rather than expected file sizes; zero days remain zero. The weekly chart is explicitly completed-file volume, not an invented daily network history. Storage category proportions describe retained download records, not inferred disk allocation or system files. Recent tasks sort newest first.
+- **New Download**: reference form with URL validation and accessible errors, clipboard handling, native destination picker, custom filename, eight categories, connections/speed/retry options, queue/start actions and persistent scheduling. Schedule for Later opens a dialog and saves every populated option through existing scheduler IPC. Errors retain the form. Missing desktop service cannot produce a fake success message; success notices no longer force delayed navigation away from a new task.
+- **Library**: shared list/grid download cards, search/category/status/sort, selection and bulk confirmation, per-download pause/resume/cancel/retry, speed limits, file actions and empty/loading states. Individual cancellation uses the existing confirmation workflow. Unknown sizes are visible. Failed task actions display an error.
+- **Browser**: existing isolated WebContentsView retained, with themed tab/address/navigation controls, bookmarks/history drawers and filters, capture notifications, loading/error states and browser settings. HTTP and failed favicons use a local fallback, preserving CSP instead of allowing extra content sources.
+- **Torrents**: themed magnet/file confirmation, swarm metrics/status filters, progress/files/peers inspector, seeding/options and existing transfer actions. Task action errors are surfaced.
+- **Scheduler**: themed creation/edit/cancel, persistent schedules, live countdowns, presets and status filters retained.
+- **Settings**: consistent navigation, theme previews, existing download/browser/notifications/storage/bandwidth/tray settings retained. Save failures display errors rather than a success notice; saving disables repeat submissions.
+- **Other routes**: Account, Search, Games, Software, Help and Supported Sites use the shared themes and controls; local profile, catalogues and browser-launch connections retained.
+- **Accessibility/startup**: named dialogs, keyboard focus containment/restoration, Escape dismissal, focus rings, reduced motion, disabled states and native input color schemes. An external CSP-compatible bootstrap applies the cached theme before styles/React; initialization also runs before React mounts. Late SQLite theme reads cannot override a fresh user choice. Native window startup uses the saved theme background and waits for readiness before showing.
+
+### Added and modified files
+- **Added UI primitives**: `src/components/ui/{PageHeader,Card,Button,Badge,ProgressBar,EmptyState,LoadingState,Modal,ToastContainer,DownloadItemCard,SiteIcon}.tsx`, `src/components/ui/categoryMeta.ts`.
+- **Added supporting files**: `src/store/useToastStore.ts`, `src/utils/cn.ts`, `src/utils/dashboard.ts`, `public/theme-init.js`, `tests/phase05-ui-modernization.test.tsx`, `PHASE05_PLAN.md`, `scripts/run-ui-verification.mjs`, `scripts/verify-ui.cjs`, and `docs/phase05/` evidence.
+- **Modified shell/theme/state**: `index.html`, `tailwind.config.js`, `src/styles/index.css`, `src/main.tsx`, `src/app/App.tsx`, `src/store/{useThemeStore,useAppStatusStore,useNavStore}.ts`, `src/components/layout/{Layout,Sidebar,TitleBar,StatusBar}.tsx`, `src/components/AboutModal.tsx`.
+- **Modified pages**: `src/pages/{Dashboard,NewDownload,Library,Browser,Torrents,Scheduler,Settings,Account,Search,Games,Software,Help,SupportedSites}/index.tsx`, Library `ConfirmDialog.tsx`, Torrents `TorrentConfirmModal.tsx`.
+- **Modified runtime/tooling**: `electron/main/index.ts` only for native window background/readiness; `package.json` adds `verify:ui`. No dependency additions or lockfile changes.
+
+### Preserved behavior
+- SQLite v5 data/schema/repositories, aria2 download/RPC/queue integration, magnet metadata handoff and torrent controls, scheduler dispatch/recovery, bandwidth profiles/speed limits, bookmarks/history and tray lifecycle.
+- Existing IPC/preload contracts, `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true`, navigation/permission guards and CSP script restrictions. No tests removed or weakened.
+
+### Verification — 28 December 2026
+- **TypeScript**: `npx tsc --noEmit` passed with zero errors. **Tests**: `npm test` passed, 16 files / 103 tests. **Build**: `npm run build` passed for renderer, Electron main and preload. **Checksums**: all three bundled assets and license files passed.
+- **Sandboxed Linux runtime**: `npm run verify:ui` passed 32 assertions; no captured application/CSP errors. `git diff --check` passed.
+- Detailed command results are recorded in [docs/phase05/VERIFICATION.md](docs/phase05/VERIFICATION.md); runtime evidence is in [runtime-results.json](docs/phase05/runtime-results.json).
+- Checks cover TypeScript, the full automated suite, the renderer/Electron production build, bundled binary checksums and the actual sandboxed Linux Electron app. Integration tests require localhost binding; the initial restricted run could not bind its HTTP/torrent servers, so the suite was rerun with authorized local network access.
+- Desktop evidence includes all 13 routes in both themes, minimum-window resizing, a real 262,144-byte aria2 download with SHA-256 verification, scheduling from New Download, actual WebContentsView navigation/bookmark UI and theme persistence after reload. Fixtures and SQLite files use a fresh temporary profile; existing user data is untouched.
+
+### Remaining verification and limitations
+- Phase 05 is **not declared fully complete across platforms**. Windows NSIS generation and Windows 10/11 runtime/install/upgrade/tray checks remain unverified on this Linux host. Existing cross-platform packaging/security tests pass, but do not substitute for Windows execution.
+- `release/` installers predate this renderer work; production bundles were rebuilt, installers were not repackaged or published.
+- Interactive OS-native folder/file dialogs, shell-open/reveal integration and physical tray interactions still need human desktop QA. Automated tests cover their wiring/services; headless runtime checks cover renderer controls and real backend operations.
+- Session speed history is intentionally in-memory (last 30 engine/stat updates). SQLite has no daily network counters; seven-day completed-file volume is labelled accordingly. Recorded download bytes can include moved/deleted files or other destinations and are not claimed as disk allocation.
+- The existing remote Google font links retain system fallbacks when unavailable. No new runtime font/CDN dependencies were added. Electron 33 browser navigation APIs emit existing deprecation notices in the desktop check.
+- Phase 06 has not started. Earlier sections below describe historical phase/release checks and should not be read as verification of newly generated installers.
 
 ---
 

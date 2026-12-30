@@ -1,8 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import { Minus, Square, Copy, X, Download } from 'lucide-react';
+import { Minus, Square, Copy, X, CloudDownload } from 'lucide-react';
+import { useAppStatusStore } from '../../store/useAppStatusStore';
 
 export const TitleBar: React.FC = () => {
   const [isMaximized, setIsMaximized] = useState(false);
+  const { appVersion } = useAppStatusStore();
 
   useEffect(() => {
     if (window.electronAPI) {
@@ -27,52 +29,52 @@ export const TitleBar: React.FC = () => {
   };
 
   return (
-    <header className="h-9 w-full bg-background-dark-secondary dark:bg-[#0e172c] border-b border-background-dark-border dark:border-[#1F2E4A] flex items-center justify-between px-3 drag-region select-none text-text-dark-primary z-50">
-      {/* Brand icon & title */}
+    <header className="h-8 w-full bg-surface-shell border-b border-surface-border flex items-center justify-between px-3.5 drag-region select-none text-content-primary z-50 shrink-0">
       <div className="flex items-center space-x-2 no-drag-region">
-        <div className="w-5 h-5 rounded bg-accent-primary flex items-center justify-center text-background-dark font-bold text-xs shadow-sm shadow-accent-primary/30">
-          <Download size={13} className="text-[#0B1326] stroke-[2.5]" />
+        <div className="w-5 h-5 rounded-full bg-brand-teal text-white flex items-center justify-center">
+          <CloudDownload size={12} />
         </div>
-        <span className="text-xs font-semibold tracking-wide text-text-dark-primary dark:text-[#F3F6FC] font-sans">
+        <span className="text-xs font-bold tracking-tight text-content-primary">
           DownloadHub
         </span>
-        <span className="text-[10px] px-1.5 py-0.5 rounded bg-background-dark-card border border-background-dark-border text-accent-secondary font-mono">
-          v1.0.0
+        <span className="text-[10px] px-2 py-0.2 rounded-full bg-surface-card border border-surface-border text-content-muted font-mono">
+          v{appVersion}
         </span>
       </div>
 
-      {/* Drag center spacer */}
-      <div className="flex-1 text-center pointer-events-none">
-        <span className="text-[11px] text-text-dark-muted font-medium opacity-60">
-          Advanced Desktop Download Manager
+      <div className="flex-1 text-center pointer-events-none hidden sm:block">
+        <span className="text-[11px] text-content-muted font-medium">
+          Desktop Download Manager
         </span>
       </div>
 
-      {/* Window Controls */}
       <div className="flex items-center space-x-1 no-drag-region">
         <button
+          type="button"
           onClick={handleMinimize}
-          className="w-7 h-6 rounded flex items-center justify-center text-text-dark-muted hover:text-text-dark-primary hover:bg-background-dark-hover transition-colors"
+          className="w-7 h-6 rounded-full flex items-center justify-center text-content-muted hover:text-content-primary hover:bg-surface-hover transition-colors dh-focus-ring"
           title="Minimize"
           aria-label="Minimize"
         >
           <Minus size={13} />
         </button>
         <button
-          onClick={handleMaximize}
-          className="w-7 h-6 rounded flex items-center justify-center text-text-dark-muted hover:text-text-dark-primary hover:bg-background-dark-hover transition-colors"
-          title={isMaximized ? "Restore" : "Maximize"}
+          type="button"
+          onClick={() => void handleMaximize()}
+          className="w-7 h-6 rounded-full flex items-center justify-center text-content-muted hover:text-content-primary hover:bg-surface-hover transition-colors dh-focus-ring"
+          title={isMaximized ? 'Restore' : 'Maximize'}
           aria-label="Maximize"
         >
           {isMaximized ? <Copy size={11} /> : <Square size={11} />}
         </button>
         <button
+          type="button"
           onClick={handleClose}
-          className="w-7 h-6 rounded flex items-center justify-center text-text-dark-muted hover:text-white hover:bg-red-500/80 transition-colors"
+          className="w-7 h-6 rounded-full flex items-center justify-center text-content-muted hover:text-white hover:bg-red-500/90 transition-colors dh-focus-ring"
           title="Close"
           aria-label="Close"
         >
-          <X size={14} />
+          <X size={13} />
         </button>
       </div>
     </header>

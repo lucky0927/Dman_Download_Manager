@@ -1,0 +1,55 @@
+{
+  "binary": "/home/ravana/Projects/Dman/release/phase05b-hotfix/linux-unpacked/downloadhub",
+  "results": [
+    {
+      "case": "repeat-0",
+      "app": 54859,
+      "aria2": 54961,
+      "wrapper": 54833,
+      "forced": false,
+      "remaining": []
+    },
+    {
+      "case": "repeat-1",
+      "app": 55016,
+      "aria2": 55102,
+      "wrapper": 54990,
+      "forced": false,
+      "remaining": []
+    },
+    {
+      "case": "repeat-2",
+      "app": 55154,
+      "aria2": 55237,
+      "wrapper": 55128,
+      "forced": false,
+      "remaining": []
+    },
+    {
+      "case": "parent-SIGTERM",
+      "parent": 55267,
+      "parentExit": {
+        "code": 143,
+        "signal": null
+      },
+      "app": 55320,
+      "aria2": 55397,
+      "wrapper": 55294,
+      "remaining": []
+    },
+    {
+      "case": "parent-SIGKILL",
+      "parent": 55434,
+      "parentExit": {
+        "code": null,
+        "signal": "SIGKILL"
+      },
+      "app": 55479,
+      "aria2": 55562,
+      "wrapper": 55453,
+      "remaining": []
+    }
+  ],
+  "remaining": [],
+  "profilesRemovedAfterExit": true
+}

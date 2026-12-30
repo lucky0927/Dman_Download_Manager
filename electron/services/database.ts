@@ -850,6 +850,10 @@ export class DatabaseService {
       .run(key, JSON.stringify(value), now);
   }
 
+  deleteSetting(key: string): void {
+    this.db.prepare('DELETE FROM settings WHERE key = ?').run(key);
+  }
+
   getSettings(defaults: AppSettings): AppSettings {
     const rows = this.db.prepare('SELECT key, value FROM settings').all() as {
       key: string;

@@ -1,0 +1,7 @@
+{
+  "sqlite": "13.2.0",
+  "nativeSha256": "385fd459d48453416d8c5f6a96035cede3fd3a4669e31735a57f4744597fd309",
+  "mainAndPreloadMatch": true,
+  "preloadSha256": "2d8c437cb989a0a39a9209316935bc9de17df2ed8197018df68491c9849bfcab",
+  "rendererFilesMatch": 4
+}

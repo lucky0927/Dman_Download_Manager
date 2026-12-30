@@ -1,0 +1,55 @@
+{
+  "binary": "/tmp/downloadhub-hotfix-installers-txluqdbq/appimage/squashfs-root/downloadhub",
+  "results": [
+    {
+      "case": "repeat-0",
+      "app": 56490,
+      "aria2": 56587,
+      "wrapper": 56464,
+      "forced": false,
+      "remaining": []
+    },
+    {
+      "case": "repeat-1",
+      "app": 56639,
+      "aria2": 56735,
+      "wrapper": 56613,
+      "forced": false,
+      "remaining": []
+    },
+    {
+      "case": "repeat-2",
+      "app": 56781,
+      "aria2": 56867,
+      "wrapper": 56754,
+      "forced": false,
+      "remaining": []
+    },
+    {
+      "case": "parent-SIGTERM",
+      "parent": 56898,
+      "parentExit": {
+        "code": 143,
+        "signal": null
+      },
+      "app": 56943,
+      "aria2": 57024,
+      "wrapper": 56917,
+      "remaining": []
+    },
+    {
+      "case": "parent-SIGKILL",
+      "parent": 57067,
+      "parentExit": {
+        "code": null,
+        "signal": "SIGKILL"
+      },
+      "app": 57112,
+      "aria2": 57190,
+      "wrapper": 57086,
+      "remaining": []
+    }
+  ],
+  "remaining": [],
+  "profilesRemovedAfterExit": true
+}

@@ -1,0 +1,84 @@
+{
+  "resources/bin/linux/aria2c": {
+    "GLIBC": "2.34",
+    "GLIBCXX": "3.4.21",
+    "CXXABI": "1.3.9",
+    "needed": [
+      "libaria2.so.0",
+      "libstdc++.so.6",
+      "libgcc_s.so.1",
+      "libc.so.6"
+    ]
+  },
+  "resources/bin/linux/libaria2.so.0": {
+    "GLIBC": "2.38",
+    "GLIBCXX": "3.4.32",
+    "CXXABI": "1.3.9",
+    "needed": [
+      "libz.so.1",
+      "libxml2.so.16",
+      "libsqlite3.so.0",
+      "libgnutls.so.30",
+      "libnettle.so.8",
+      "libgmp.so.10",
+      "libssh2.so.1",
+      "libcares.so.2",
+      "libstdc++.so.6",
+      "libm.so.6",
+      "libc.so.6",
+      "libgcc_s.so.1"
+    ]
+  },
+  "node_modules/better-sqlite3/build/Release/better_sqlite3.node": {
+    "GLIBC": "2.38",
+    "GLIBCXX": "3.4.31",
+    "CXXABI": "1.3.9",
+    "needed": [
+      "libstdc++.so.6",
+      "libm.so.6",
+      "libc.so.6",
+      "ld-linux-x86-64.so.2"
+    ]
+  },
+  "node_modules/electron/dist/electron": {
+    "GLIBC": "2.25",
+    "GLIBCXX": null,
+    "CXXABI": null,
+    "needed": [
+      "libffmpeg.so",
+      "libdl.so.2",
+      "libpthread.so.0",
+      "libglib-2.0.so.0",
+      "libgobject-2.0.so.0",
+      "libgio-2.0.so.0",
+      "libnspr4.so",
+      "libnss3.so",
+      "libnssutil3.so",
+      "libsmime3.so",
+      "libatk-1.0.so.0",
+      "libatk-bridge-2.0.so.0",
+      "libcups.so.2",
+      "libdbus-1.so.3",
+      "libcairo.so.2",
+      "libgtk-3.so.0",
+      "libpango-1.0.so.0",
+      "libX11.so.6",
+      "libXcomposite.so.1",
+      "libXdamage.so.1",
+      "libXext.so.6",
+      "libXfixes.so.3",
+      "libXrandr.so.2",
+      "libgbm.so.1",
+      "libexpat.so.1",
+      "libxcb.so.1",
+      "libxkbcommon.so.0",
+      "libudev.so.1",
+      "libasound.so.2",
+      "libatspi.so.0",
+      "libm.so.6",
+      "libgcc_s.so.1",
+      "libc.so.6",
+      "ld-linux-x86-64.so.2"
+    ]
+  }
+}

@@ -1,0 +1,205 @@
+{
+  "baseline": true,
+  "appPid": 57382,
+  "exit": {
+    "code": 0,
+    "signal": null
+  },
+  "uncaughtEpipeCount": 7,
+  "records": [
+    {
+      "pid": 57382,
+      "event": "started"
+    },
+    {
+      "pid": 57382,
+      "event": "window-ready"
+    },
+    {
+      "pid": 57382,
+      "event": "console.error",
+      "values": [
+        "(node:57382) Warning: Isolated warning retained after output closes\n(Use `electron --trace-warnings ...` to show where the warning was created)"
+      ]
+    },
+    {
+      "pid": 57382,
+      "event": "warning",
+      "message": "Isolated warning retained after output closes"
+    },
+    {
+      "pid": 57382,
+      "event": "uncaught",
+      "code": "EPIPE",
+      "message": "write EPIPE",
+      "stack": "Error: write EPIPE\n    at afterWriteDispatched (node:internal/stream_base_commons:138:10)\n    at writeGeneric (node:internal/stream_base_commons:126:10)\n    at Socket._writeGeneric (node:net:1324:11)\n    at Socket._write (node:net:1336:8)\n    at writeOrBuffer (node:internal/streams/writable:574:12)\n    at _write (node:internal/streams/writable:503:10)\n    at Writable.write (node:internal/streams/writable:512:10)\n    at Timeout.<anonymous> (/home/ravana/Projects/Dman/tests/fixtures/epipe-main.cjs:33:20)\n    at listOnTimeout (node:internal/timers:685:17)\n    at process.processTimers (node:internal/timers:618:7)"
+    },
+    {
+      "pid": 57382,
+      "event": "dialog",
+      "title": "A JavaScript error occurred in the main process",
+      "content": "Uncaught Exception:\nError: write EPIPE\n    at afterWriteDispatched (node:internal/stream_base_commons:138:10)\n    at writeGeneric (node:internal/stream_base_commons:126:10)\n    at Socket._writeGeneric (node:net:1324:11)\n    at Socket._write (node:net:1336:8)\n    at writeOrBuffer (node:internal/streams/writable:574:12)\n    at _write (node:internal/streams/writable:503:10)\n    at Writable.write (node:internal/streams/writable:512:10)\n    at Timeout.<anonymous> (/home/ravana/Projects/Dman/tests/fixtures/epipe-main.cjs:33:20)\n    at listOnTimeout (node:internal/timers:685:17)\n    at process.processTimers (node:internal/timers:618:7)"
+    },
+    {
+      "pid": 57382,
+      "event": "console.error",
+      "values": [
+        "Failed to load settings from SQLite:",
+        {
+          "message": "Injected isolated settings read failure",
+          "stack": "Error: Injected isolated settings read failure\n    at Database.prepare (/home/ravana/Projects/Dman/tests/fixtures/epipe-main.cjs:24:68)\n    at Ot.getSettings (/tmp/downloadhub-phase05b-installers-5m7sfc1b/appimage/squashfs-root/resources/app.asar/dist-electron/main/index.js:263:236)\n    at Object.z [as loadSettings] (/tmp/downloadhub-phase05b-installers-5m7sfc1b/appimage/squashfs-root/resources/app.asar/dist-electron/main/index.js:346:116213)\n    at /tmp/downloadhub-phase05b-installers-5m7sfc1b/appimage/squashfs-root/resources/app.asar/dist-electron/main/index.js:346:107758\n    at /tmp/downloadhub-phase05b-installers-5m7sfc1b/appimage/squashfs-root/resources/app.asar/dist-electron/main/index.js:346:106744"
+        }
+      ]
+    },
+    {
+      "pid": 57382,
+      "event": "uncaught",
+      "code": "EPIPE",
+      "message": "write EPIPE",
+      "stack": "Error: write EPIPE\n    at afterWriteDispatched (node:internal/stream_base_commons:138:10)\n    at writeGeneric (node:internal/stream_base_commons:126:10)\n    at Socket._writeGeneric (node:net:1324:11)\n    at Socket._write (node:net:1336:8)\n    at writeOrBuffer (node:internal/streams/writable:574:12)\n    at _write (node:internal/streams/writable:503:10)\n    at Writable.write (node:internal/streams/writable:512:10)\n    at [kWriteToConsole] (node:internal/console/constructor:311:16)\n    at console.error (node:internal/console/constructor:442:26)\n    at console.error (/home/ravana/Projects/Dman/tests/fixtures/epipe-main.cjs:18:3)"
+    },
+    {
+      "pid": 57382,
+      "event": "dialog",
+      "title": "A JavaScript error occurred in the main process",
+      "content": "Uncaught Exception:\nError: write EPIPE\n    at afterWriteDispatched (node:internal/stream_base_commons:138:10)\n    at writeGeneric (node:internal/stream_base_commons:126:10)\n    at Socket._writeGeneric (node:net:1324:11)\n    at Socket._write (node:net:1336:8)\n    at writeOrBuffer (node:internal/streams/writable:574:12)\n    at _write (node:internal/streams/writable:503:10)\n    at Writable.write (node:internal/streams/writable:512:10)\n    at [kWriteToConsole] (node:internal/console/constructor:311:16)\n    at console.error (node:internal/console/constructor:442:26)\n    at console.error (/home/ravana/Projects/Dman/tests/fixtures/epipe-main.cjs:18:3)"
+    },
+    {
+      "pid": 57382,
+      "event": "console.error",
+      "values": [
+        "Failed to load settings from SQLite:",
+        {
+          "message": "Injected isolated settings read failure",
+          "stack": "Error: Injected isolated settings read failure\n    at Database.prepare (/home/ravana/Projects/Dman/tests/fixtures/epipe-main.cjs:24:68)\n    at Ot.getSettings (/tmp/downloadhub-phase05b-installers-5m7sfc1b/appimage/squashfs-root/resources/app.asar/dist-electron/main/index.js:263:236)\n    at Object.z [as loadSettings] (/tmp/downloadhub-phase05b-installers-5m7sfc1b/appimage/squashfs-root/resources/app.asar/dist-electron/main/index.js:346:116213)\n    at /tmp/downloadhub-phase05b-installers-5m7sfc1b/appimage/squashfs-root/resources/app.asar/dist-electron/main/index.js:346:107448\n    at /tmp/downloadhub-phase05b-installers-5m7sfc1b/appimage/squashfs-root/resources/app.asar/dist-electron/main/index.js:346:106744"
+        }
+      ]
+    },
+    {
+      "pid": 57382,
+      "event": "uncaught",
+      "code": "EPIPE",
+      "message": "write EPIPE",
+      "stack": "Error: write EPIPE\n    at afterWriteDispatched (node:internal/stream_base_commons:138:10)\n    at writeGeneric (node:internal/stream_base_commons:126:10)\n    at Socket._writeGeneric (node:net:1324:11)\n    at Socket._write (node:net:1336:8)\n    at writeOrBuffer (node:internal/streams/writable:574:12)\n    at _write (node:internal/streams/writable:503:10)\n    at Writable.write (node:internal/streams/writable:512:10)\n    at [kWriteToConsole] (node:internal/console/constructor:311:16)\n    at console.error (node:internal/console/constructor:442:26)\n    at console.error (/home/ravana/Projects/Dman/tests/fixtures/epipe-main.cjs:18:3)"
+    },
+    {
+      "pid": 57382,
+      "event": "dialog",
+      "title": "A JavaScript error occurred in the main process",
+      "content": "Uncaught Exception:\nError: write EPIPE\n    at afterWriteDispatched (node:internal/stream_base_commons:138:10)\n    at writeGeneric (node:internal/stream_base_commons:126:10)\n    at Socket._writeGeneric (node:net:1324:11)\n    at Socket._write (node:net:1336:8)\n    at writeOrBuffer (node:internal/streams/writable:574:12)\n    at _write (node:internal/streams/writable:503:10)\n    at Writable.write (node:internal/streams/writable:512:10)\n    at [kWriteToConsole] (node:internal/console/constructor:311:16)\n    at console.error (node:internal/console/constructor:442:26)\n    at console.error (/home/ravana/Projects/Dman/tests/fixtures/epipe-main.cjs:18:3)"
+    },
+    {
+      "pid": 57382,
+      "event": "console.error",
+      "values": [
+        "Failed to load settings from SQLite:",
+        {
+          "message": "Injected isolated settings read failure",
+          "stack": "Error: Injected isolated settings read failure\n    at Database.prepare (/home/ravana/Projects/Dman/tests/fixtures/epipe-main.cjs:24:68)\n    at Ot.getSettings (/tmp/downloadhub-phase05b-installers-5m7sfc1b/appimage/squashfs-root/resources/app.asar/dist-electron/main/index.js:263:236)\n    at Object.z [as loadSettings] (/tmp/downloadhub-phase05b-installers-5m7sfc1b/appimage/squashfs-root/resources/app.asar/dist-electron/main/index.js:346:116213)\n    at /tmp/downloadhub-phase05b-installers-5m7sfc1b/appimage/squashfs-root/resources/app.asar/dist-electron/main/index.js:346:107758\n    at /tmp/downloadhub-phase05b-installers-5m7sfc1b/appimage/squashfs-root/resources/app.asar/dist-electron/main/index.js:346:106744"
+        }
+      ]
+    },
+    {
+      "pid": 57382,
+      "event": "uncaught",
+      "code": "EPIPE",
+      "message": "write EPIPE",
+      "stack": "Error: write EPIPE\n    at afterWriteDispatched (node:internal/stream_base_commons:138:10)\n    at writeGeneric (node:internal/stream_base_commons:126:10)\n    at Socket._writeGeneric (node:net:1324:11)\n    at Socket._write (node:net:1336:8)\n    at writeOrBuffer (node:internal/streams/writable:574:12)\n    at _write (node:internal/streams/writable:503:10)\n    at Writable.write (node:internal/streams/writable:512:10)\n    at [kWriteToConsole] (node:internal/console/constructor:311:16)\n    at console.error (node:internal/console/constructor:442:26)\n    at console.error (/home/ravana/Projects/Dman/tests/fixtures/epipe-main.cjs:18:3)"
+    },
+    {
+      "pid": 57382,
+      "event": "dialog",
+      "title": "A JavaScript error occurred in the main process",
+      "content": "Uncaught Exception:\nError: write EPIPE\n    at afterWriteDispatched (node:internal/stream_base_commons:138:10)\n    at writeGeneric (node:internal/stream_base_commons:126:10)\n    at Socket._writeGeneric (node:net:1324:11)\n    at Socket._write (node:net:1336:8)\n    at writeOrBuffer (node:internal/streams/writable:574:12)\n    at _write (node:internal/streams/writable:503:10)\n    at Writable.write (node:internal/streams/writable:512:10)\n    at [kWriteToConsole] (node:internal/console/constructor:311:16)\n    at console.error (node:internal/console/constructor:442:26)\n    at console.error (/home/ravana/Projects/Dman/tests/fixtures/epipe-main.cjs:18:3)"
+    },
+    {
+      "pid": 57382,
+      "event": "console.error",
+      "values": [
+        "Failed to load settings from SQLite:",
+        {
+          "message": "Injected isolated settings read failure",
+          "stack": "Error: Injected isolated settings read failure\n    at Database.prepare (/home/ravana/Projects/Dman/tests/fixtures/epipe-main.cjs:24:68)\n    at Ot.getSettings (/tmp/downloadhub-phase05b-installers-5m7sfc1b/appimage/squashfs-root/resources/app.asar/dist-electron/main/index.js:263:236)\n    at ii.z [as getSettings] (/tmp/downloadhub-phase05b-installers-5m7sfc1b/appimage/squashfs-root/resources/app.asar/dist-electron/main/index.js:346:116213)\n    at Yt.getMaxConcurrent (/tmp/downloadhub-phase05b-installers-5m7sfc1b/appimage/squashfs-root/resources/app.asar/dist-electron/main/index.js:346:40902)\n    at Yt.getQueueState (/tmp/downloadhub-phase05b-installers-5m7sfc1b/appimage/squashfs-root/resources/app.asar/dist-electron/main/index.js:346:32700)\n    at ii.getQueueState (/tmp/downloadhub-phase05b-installers-5m7sfc1b/appimage/squashfs-root/resources/app.asar/dist-electron/main/index.js:346:53968)\n    at /tmp/downloadhub-phase05b-installers-5m7sfc1b/appimage/squashfs-root/resources/app.asar/dist-electron/main/index.js:346:111114\n    at /tmp/downloadhub-phase05b-installers-5m7sfc1b/appimage/squashfs-root/resources/app.asar/dist-electron/main/index.js:346:106744"
+        }
+      ]
+    },
+    {
+      "pid": 57382,
+      "event": "uncaught",
+      "code": "EPIPE",
+      "message": "write EPIPE",
+      "stack": "Error: write EPIPE\n    at afterWriteDispatched (node:internal/stream_base_commons:138:10)\n    at writeGeneric (node:internal/stream_base_commons:126:10)\n    at Socket._writeGeneric (node:net:1324:11)\n    at Socket._write (node:net:1336:8)\n    at writeOrBuffer (node:internal/streams/writable:574:12)\n    at _write (node:internal/streams/writable:503:10)\n    at Writable.write (node:internal/streams/writable:512:10)\n    at [kWriteToConsole] (node:internal/console/constructor:311:16)\n    at console.error (node:internal/console/constructor:442:26)\n    at console.error (/home/ravana/Projects/Dman/tests/fixtures/epipe-main.cjs:18:3)"
+    },
+    {
+      "pid": 57382,
+      "event": "dialog",
+      "title": "A JavaScript error occurred in the main process",
+      "content": "Uncaught Exception:\nError: write EPIPE\n    at afterWriteDispatched (node:internal/stream_base_commons:138:10)\n    at writeGeneric (node:internal/stream_base_commons:126:10)\n    at Socket._writeGeneric (node:net:1324:11)\n    at Socket._write (node:net:1336:8)\n    at writeOrBuffer (node:internal/streams/writable:574:12)\n    at _write (node:internal/streams/writable:503:10)\n    at Writable.write (node:internal/streams/writable:512:10)\n    at [kWriteToConsole] (node:internal/console/constructor:311:16)\n    at console.error (node:internal/console/constructor:442:26)\n    at console.error (/home/ravana/Projects/Dman/tests/fixtures/epipe-main.cjs:18:3)"
+    },
+    {
+      "pid": 57382,
+      "event": "console.error",
+      "values": [
+        "Failed to load settings from SQLite:",
+        {
+          "message": "Injected isolated settings read failure",
+          "stack": "Error: Injected isolated settings read failure\n    at Database.prepare (/home/ravana/Projects/Dman/tests/fixtures/epipe-main.cjs:24:68)\n    at Ot.getSettings (/tmp/downloadhub-phase05b-installers-5m7sfc1b/appimage/squashfs-root/resources/app.asar/dist-electron/main/index.js:263:236)\n    at Object.z [as getSettings] (/tmp/downloadhub-phase05b-installers-5m7sfc1b/appimage/squashfs-root/resources/app.asar/dist-electron/main/index.js:346:116213)\n    at Si.getSnapshot (/tmp/downloadhub-phase05b-installers-5m7sfc1b/appimage/squashfs-root/resources/app.asar/dist-electron/main/index.js:346:83975)\n    at /tmp/downloadhub-phase05b-installers-5m7sfc1b/appimage/squashfs-root/resources/app.asar/dist-electron/main/index.js:346:114549\n    at /tmp/downloadhub-phase05b-installers-5m7sfc1b/appimage/squashfs-root/resources/app.asar/dist-electron/main/index.js:346:106744"
+        }
+      ]
+    },
+    {
+      "pid": 57382,
+      "event": "uncaught",
+      "code": "EPIPE",
+      "message": "write EPIPE",
+      "stack": "Error: write EPIPE\n    at afterWriteDispatched (node:internal/stream_base_commons:138:10)\n    at writeGeneric (node:internal/stream_base_commons:126:10)\n    at Socket._writeGeneric (node:net:1324:11)\n    at Socket._write (node:net:1336:8)\n    at writeOrBuffer (node:internal/streams/writable:574:12)\n    at _write (node:internal/streams/writable:503:10)\n    at Writable.write (node:internal/streams/writable:512:10)\n    at [kWriteToConsole] (node:internal/console/constructor:311:16)\n    at console.error (node:internal/console/constructor:442:26)\n    at console.error (/home/ravana/Projects/Dman/tests/fixtures/epipe-main.cjs:18:3)"
+    },
+    {
+      "pid": 57382,
+      "event": "dialog",
+      "title": "A JavaScript error occurred in the main process",
+      "content": "Uncaught Exception:\nError: write EPIPE\n    at afterWriteDispatched (node:internal/stream_base_commons:138:10)\n    at writeGeneric (node:internal/stream_base_commons:126:10)\n    at Socket._writeGeneric (node:net:1324:11)\n    at Socket._write (node:net:1336:8)\n    at writeOrBuffer (node:internal/streams/writable:574:12)\n    at _write (node:internal/streams/writable:503:10)\n    at Writable.write (node:internal/streams/writable:512:10)\n    at [kWriteToConsole] (node:internal/console/constructor:311:16)\n    at console.error (node:internal/console/constructor:442:26)\n    at console.error (/home/ravana/Projects/Dman/tests/fixtures/epipe-main.cjs:18:3)"
+    },
+    {
+      "pid": 57382,
+      "event": "console.error",
+      "values": [
+        "Failed to load settings from SQLite:",
+        {
+          "message": "Injected isolated settings read failure",
+          "stack": "Error: Injected isolated settings read failure\n    at Database.prepare (/home/ravana/Projects/Dman/tests/fixtures/epipe-main.cjs:24:68)\n    at Ot.getSettings (/tmp/downloadhub-phase05b-installers-5m7sfc1b/appimage/squashfs-root/resources/app.asar/dist-electron/main/index.js:263:236)\n    at Object.z [as loadSettings] (/tmp/downloadhub-phase05b-installers-5m7sfc1b/appimage/squashfs-root/resources/app.asar/dist-electron/main/index.js:346:116213)\n    at /tmp/downloadhub-phase05b-installers-5m7sfc1b/appimage/squashfs-root/resources/app.asar/dist-electron/main/index.js:346:114872\n    at /tmp/downloadhub-phase05b-installers-5m7sfc1b/appimage/squashfs-root/resources/app.asar/dist-electron/main/index.js:346:106744"
+        }
+      ]
+    },
+    {
+      "pid": 57382,
+      "event": "console.error",
+      "values": [
+        "Failed to load settings from SQLite:",
+        {
+          "message": "Injected isolated settings read failure",
+          "stack": "Error: Injected isolated settings read failure\n    at Database.prepare (/home/ravana/Projects/Dman/tests/fixtures/epipe-main.cjs:24:68)\n    at Ot.getSettings (/tmp/downloadhub-phase05b-installers-5m7sfc1b/appimage/squashfs-root/resources/app.asar/dist-electron/main/index.js:263:236)\n    at Object.z [as getSettings] (/tmp/downloadhub-phase05b-installers-5m7sfc1b/appimage/squashfs-root/resources/app.asar/dist-electron/main/index.js:346:116213)\n    at Ti.getStatus (/tmp/downloadhub-phase05b-installers-5m7sfc1b/appimage/squashfs-root/resources/app.asar/dist-electron/main/index.js:346:87473)\n    at /tmp/downloadhub-phase05b-installers-5m7sfc1b/appimage/squashfs-root/resources/app.asar/dist-electron/main/index.js:346:114957\n    at /tmp/downloadhub-phase05b-installers-5m7sfc1b/appimage/squashfs-root/resources/app.asar/dist-electron/main/index.js:346:106744"
+        }
+      ]
+    },
+    {
+      "pid": 57382,
+      "event": "uncaught",
+      "code": "EPIPE",
+      "message": "write EPIPE",
+      "stack": "Error: write EPIPE\n    at afterWriteDispatched (node:internal/stream_base_commons:138:10)\n    at writeGeneric (node:internal/stream_base_commons:126:10)\n    at Socket._writeGeneric (node:net:1324:11)\n    at Socket._write (node:net:1336:8)\n    at writeOrBuffer (node:internal/streams/writable:574:12)\n    at _write (node:internal/streams/writable:503:10)\n    at Writable.write (node:internal/streams/writable:512:10)\n    at [kWriteToConsole] (node:internal/console/constructor:311:16)\n    at console.error (node:internal/console/constructor:442:26)\n    at console.error (/home/ravana/Projects/Dman/tests/fixtures/epipe-main.cjs:18:3)"
+    },
+    {
+      "pid": 57382,
+      "event": "dialog",
+      "title": "A JavaScript error occurred in the main process",
+      "content": "Uncaught Exception:\nError: write EPIPE\n    at afterWriteDispatched (node:internal/stream_base_commons:138:10)\n    at writeGeneric (node:internal/stream_base_commons:126:10)\n    at Socket._writeGeneric (node:net:1324:11)\n    at Socket._write (node:net:1336:8)\n    at writeOrBuffer (node:internal/streams/writable:574:12)\n    at _write (node:internal/streams/writable:503:10)\n    at Writable.write (node:internal/streams/writable:512:10)\n    at [kWriteToConsole] (node:internal/console/constructor:311:16)\n    at console.error (node:internal/console/constructor:442:26)\n    at console.error (/home/ravana/Projects/Dman/tests/fixtures/epipe-main.cjs:18:3)"
+    },
+    {
+      "pid": 57382,
+      "event": "settings-result",
+      "accepted": true,
+      "theme": "dark"
+    }
+  ]
+}

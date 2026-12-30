@@ -1,7 +1,7 @@
 {
   "name": "downloadhub",
   "version": "1.0.0",
-  "description": "DownloadHub – Modern Desktop Download Manager",
+  "description": "DownloadHub \u2013 Modern Desktop Download Manager",
   "author": "DownloadHub Maintainers <maintainers@downloadhub.local>",
   "license": "MIT",
   "private": true,
@@ -10,7 +10,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "build:electron": "npm run rebuild:electron && npm run verify:checksums && tsc --noEmit && vite build && electron-builder --dir --publish never",
-    "rebuild:electron": "electron-rebuild -v 33.4.11 -f -w better-sqlite3",
+    "rebuild:electron": "node scripts/rebuild-electron.mjs",
     "verify:checksums": "node scripts/verify-checksums.mjs",
     "verify:package": "node scripts/verify-package.mjs",
     "smoke:linux": "ELECTRON_RUN_AS_NODE=1 ./node_modules/.bin/electron scripts/smoke-test-packaged.mjs",
@@ -19,10 +19,11 @@
     "package:all": "npm run rebuild:electron && npm run verify:checksums && npm run build && electron-builder --linux AppImage deb --win nsis --x64 --publish never",
     "preview": "vite preview",
     "test": "node scripts/run-vitest.mjs run",
+    "verify:ui": "node scripts/run-ui-verification.mjs",
     "test:watch": "node scripts/run-vitest.mjs"
   },
   "dependencies": {
-    "better-sqlite3": "^12.11.1",
+    "better-sqlite3": "13.2.0",
     "clsx": "^2.1.1",
     "lucide-react": "^0.474.0",
     "react": "^18.3.1",
@@ -42,7 +43,7 @@
     "@types/uuid": "^10.0.0",
     "@vitejs/plugin-react": "^4.3.4",
     "autoprefixer": "^10.4.20",
-    "electron": "^33.2.1",
+    "electron": "45.8.2",
     "electron-builder": "^25.1.8",
     "jsdom": "^26.0.0",
     "postcss": "^8.5.1",
@@ -54,7 +55,8 @@
     "vitest": "^3.0.4"
   },
   "allowScripts": {
-    "electron@33.4.11": true,
-    "esbuild@0.25.12": true
-  }
+    "esbuild@0.25.12": true,
+    "electron@45.8.2": true
+  },
+  "homepage": "https://github.com/lucky0927/Dman_Download_Manager"
 }

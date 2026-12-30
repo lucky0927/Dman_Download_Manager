@@ -1,0 +1,273 @@
+{
+  "versions": {
+    "node": "20.18.3",
+    "acorn": "8.14.0",
+    "ada": "2.9.2",
+    "ares": "1.34.4",
+    "base64": "0.5.2",
+    "brotli": "1.0.9",
+    "cjs_module_lexer": "1.4.1",
+    "cldr": "44.1",
+    "icu": "74.2",
+    "llhttp": "8.1.2",
+    "modules": "130",
+    "napi": "9",
+    "nghttp2": "1.61.0",
+    "openssl": "0.0.0",
+    "simdutf": "5.6.4",
+    "tz": "2024a",
+    "undici": "6.21.1",
+    "unicode": "15.1",
+    "uv": "1.46.0",
+    "uvwasi": "0.0.21",
+    "v8": "13.0.245.25-electron.0",
+    "zlib": "1.3.0.1-motley",
+    "electron": "33.4.11",
+    "chrome": "130.0.6723.191"
+  },
+  "sqlite": "3.53.2",
+  "fixtureSha256": "7cceab85f9debbcae37dcad436e24faff41bfdce8b3662edd1ff78ab4a328b07",
+  "tables": {
+    "bandwidth_profiles": [
+      {
+        "id": "unlimited",
+        "name": "Unlimited",
+        "is_builtin": 1,
+        "max_download_kbps": 0,
+        "max_upload_kbps": 0,
+        "max_connections": 0,
+        "created_at": "2026-12-28T03:46:31.122Z",
+        "updated_at": "2026-12-28T03:46:31.122Z"
+      },
+      {
+        "id": "high-speed",
+        "name": "High Speed",
+        "is_builtin": 1,
+        "max_download_kbps": 10240,
+        "max_upload_kbps": 2048,
+        "max_connections": 8,
+        "created_at": "2026-12-28T03:46:31.122Z",
+        "updated_at": "2026-12-28T03:46:31.122Z"
+      },
+      {
+        "id": "normal",
+        "name": "Normal",
+        "is_builtin": 1,
+        "max_download_kbps": 2048,
+        "max_upload_kbps": 512,
+        "max_connections": 5,
+        "created_at": "2026-12-28T03:46:31.122Z",
+        "updated_at": "2026-12-28T03:46:31.122Z"
+      },
+      {
+        "id": "limited",
+        "name": "Limited",
+        "is_builtin": 1,
+        "max_download_kbps": 512,
+        "max_upload_kbps": 128,
+        "max_connections": 2,
+        "created_at": "2026-12-28T03:46:31.122Z",
+        "updated_at": "2026-12-28T03:46:31.122Z"
+      },
+      {
+        "id": "custom-4dae2d21-a533-4b62-b482-174ac61ccd70",
+        "name": "Preserved bandwidth",
+        "is_builtin": 0,
+        "max_download_kbps": 123,
+        "max_upload_kbps": 45,
+        "max_connections": 3,
+        "created_at": "2026-12-28T03:46:31.124Z",
+        "updated_at": "2026-12-28T03:46:31.124Z"
+      }
+    ],
+    "browser_bookmarks": [
+      {
+        "id": "7a6f4441-5037-48c9-a3e7-98d1af942cb1",
+        "url": "https://example.test/preserved",
+        "title": "Preserved bookmark",
+        "favicon": "",
+        "created_at": "2026-12-28T03:46:31.122Z",
+        "updated_at": "2026-12-28T03:46:31.122Z"
+      }
+    ],
+    "browser_history": [
+      {
+        "id": "84ef8ac5-81c5-4713-9608-97d0e9b69e4d",
+        "url": "https://example.test/history",
+        "title": "Preserved history",
+        "favicon": "",
+        "visit_count": 1,
+        "visited_at": "2026-12-28T03:46:31.123Z"
+      }
+    ],
+    "categories": [
+      {
+        "id": "videos",
+        "name": "Videos",
+        "icon": "film",
+        "extensions": "[\"mp4\",\"mkv\",\"webm\",\"avi\",\"mov\",\"flv\",\"m4v\"]",
+        "created_at": "2026-12-28T03:46:31.113Z"
+      },
+      {
+        "id": "audio",
+        "name": "Audio",
+        "icon": "music",
+        "extensions": "[\"mp3\",\"flac\",\"wav\",\"aac\",\"ogg\",\"m4a\",\"opus\"]",
+        "created_at": "2026-12-28T03:46:31.113Z"
+      },
+      {
+        "id": "images",
+        "name": "Images",
+        "icon": "image",
+        "extensions": "[\"jpg\",\"jpeg\",\"png\",\"gif\",\"webp\",\"svg\",\"bmp\",\"avif\"]",
+        "created_at": "2026-12-28T03:46:31.113Z"
+      },
+      {
+        "id": "documents",
+        "name": "Documents",
+        "icon": "file-text",
+        "extensions": "[\"pdf\",\"doc\",\"docx\",\"xls\",\"xlsx\",\"ppt\",\"pptx\",\"txt\",\"md\",\"csv\"]",
+        "created_at": "2026-12-28T03:46:31.113Z"
+      },
+      {
+        "id": "software",
+        "name": "Software",
+        "icon": "package",
+        "extensions": "[\"exe\",\"msi\",\"deb\",\"rpm\",\"appimage\",\"dmg\",\"pkg\",\"apk\"]",
+        "created_at": "2026-12-28T03:46:31.113Z"
+      },
+      {
+        "id": "games",
+        "name": "Games",
+        "icon": "gamepad-2",
+        "extensions": "[\"iso\",\"rom\",\"nsp\",\"xci\",\"vpk\"]",
+        "created_at": "2026-12-28T03:46:31.113Z"
+      },
+      {
+        "id": "archives",
+        "name": "Archives",
+        "icon": "archive",
+        "extensions": "[\"zip\",\"tar\",\"gz\",\"bz2\",\"xz\",\"7z\",\"rar\",\"zst\"]",
+        "created_at": "2026-12-28T03:46:31.113Z"
+      },
+      {
+        "id": "other",
+        "name": "Other",
+        "icon": "layers",
+        "extensions": "[]",
+        "created_at": "2026-12-28T03:46:31.113Z"
+      }
+    ],
+    "download_queue": [],
+    "downloads": [
+      {
+        "id": "preserved-download",
+        "gid": null,
+        "url": "https://example.test/d.bin",
+        "file_name": "d.bin",
+        "file_path": null,
+        "destination": "fixture",
+        "category_id": "other",
+        "total_length": 98765,
+        "completed_length": 98765,
+        "download_speed": 0,
+        "upload_speed": 0,
+        "eta_seconds": 0,
+        "progress_percent": 0,
+        "status": "completed",
+        "error_code": null,
+        "error_message": null,
+        "max_connections": 5,
+        "max_speed_limit_kbps": 0,
+        "max_retries": 3,
+        "created_at": "2026-12-28",
+        "started_at": null,
+        "completed_at": null,
+        "updated_at": "2026-12-28",
+        "source_type": "http",
+        "info_hash": null,
+        "torrent_data": null,
+        "selected_files": null,
+        "peers_count": 0,
+        "seeders_count": 0,
+        "is_seeding": 0,
+        "max_upload_limit_kbps": 0,
+        "seed_ratio": 0,
+        "seed_time_minutes": 0
+      }
+    ],
+    "local_profile": [
+      {
+        "id": "default",
+        "username": "local-user",
+        "display_name": "Local User",
+        "avatar": "D",
+        "joined_date": "2026-12-28T03:46:31.113Z",
+        "created_at": "2026-12-28T03:46:31.113Z",
+        "updated_at": "2026-12-28T03:46:31.113Z"
+      }
+    ],
+    "scheduled_downloads": [
+      {
+        "id": "preserved-schedule",
+        "name": "Preserved schedule",
+        "source_type": "http",
+        "url": "https://example.test/future.bin",
+        "filename": null,
+        "destination": "/home/ravana/DownloadHub-recovery/phase05b-20261228-883dxaqz/sqlite-fixtures",
+        "category_id": null,
+        "max_connections": 5,
+        "max_speed_limit_kbps": 0,
+        "max_upload_limit_kbps": 0,
+        "max_retries": 3,
+        "scheduled_at": "2099-01-01T00:00:00.000Z",
+        "status": "scheduled",
+        "download_id": null,
+        "error_message": null,
+        "created_at": "2026-12-28T03:46:31.124Z",
+        "updated_at": "2026-12-28T03:46:31.124Z"
+      }
+    ],
+    "schema_migrations": [
+      {
+        "version": 1,
+        "name": "initial_schema",
+        "applied_at": "2026-12-28T03:46:31.115Z"
+      },
+      {
+        "version": 2,
+        "name": "normalized_phase02_schema",
+        "applied_at": "2026-12-28T03:46:31.117Z"
+      },
+      {
+        "version": 3,
+        "name": "torrent_support_schema",
+        "applied_at": "2026-12-28T03:46:31.120Z"
+      },
+      {
+        "version": 4,
+        "name": "browser_bookmarks_and_history",
+        "applied_at": "2026-12-28T03:46:31.121Z"
+      },
+      {
+        "version": 5,
+        "name": "scheduler_and_bandwidth_profiles",
+        "applied_at": "2026-12-28T03:46:31.122Z"
+      }
+    ],
+    "settings": [
+      {
+        "id": 1,
+        "key": "theme",
+        "value": "\"light\"",
+        "updated_at": "2026-12-28T03:46:31.124Z"
+      },
+      {
+        "id": 2,
+        "key": "maxConcurrentDownloads",
+        "value": "3",
+        "updated_at": "2026-12-28T03:46:31.124Z"
+      }
+    ]
+  }
+}

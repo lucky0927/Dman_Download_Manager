@@ -1,0 +1,123 @@
+{
+  "observations": [
+    {
+      "attempt": 1,
+      "liveRelevantProcesses": []
+    },
+    {
+      "attempt": 2,
+      "liveRelevantProcesses": []
+    }
+  ],
+  "lifecycleAppAria2WrapperPids": [
+    {
+      "app": 52645,
+      "aria2": 52739,
+      "wrapper": 52616
+    },
+    {
+      "app": 52934,
+      "aria2": 53013,
+      "wrapper": 52908
+    },
+    {
+      "app": 53075,
+      "aria2": 53154,
+      "wrapper": 53049
+    },
+    {
+      "app": 53232,
+      "aria2": 53312,
+      "wrapper": 53205
+    },
+    {
+      "app": 53400,
+      "aria2": 53487,
+      "wrapper": 53363
+    },
+    {
+      "app": 54859,
+      "aria2": 54961,
+      "wrapper": 54833
+    },
+    {
+      "app": 55016,
+      "aria2": 55102,
+      "wrapper": 54990
+    },
+    {
+      "app": 55154,
+      "aria2": 55237,
+      "wrapper": 55128
+    },
+    {
+      "app": 55320,
+      "aria2": 55397,
+      "wrapper": 55294
+    },
+    {
+      "app": 55479,
+      "aria2": 55562,
+      "wrapper": 55453
+    },
+    {
+      "app": 56490,
+      "aria2": 56587,
+      "wrapper": 56464
+    },
+    {
+      "app": 56639,
+      "aria2": 56735,
+      "wrapper": 56613
+    },
+    {
+      "app": 56781,
+      "aria2": 56867,
+      "wrapper": 56754
+    },
+    {
+      "app": 56943,
+      "aria2": 57024,
+      "wrapper": 56917
+    },
+    {
+      "app": 57112,
+      "aria2": 57190,
+      "wrapper": 57086
+    },
+    {
+      "app": 58572,
+      "aria2": 58668,
+      "wrapper": 58546
+    },
+    {
+      "app": 58724,
+      "aria2": 58820,
+      "wrapper": 58698
+    },
+    {
+      "app": 58871,
+      "aria2": 58958,
+      "wrapper": 58837
+    },
+    {
+      "app": 59028,
+      "aria2": 59104,
+      "wrapper": 59002
+    },
+    {
+      "app": 59185,
+      "aria2": 59274,
+      "wrapper": 59159
+    }
+  ],
+  "smokePids": [
+    55931,
+    56085,
+    58071,
+    58255,
+    59669,
+    59822
+  ],
+  "remaining": []
+}

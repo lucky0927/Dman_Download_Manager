@@ -22,7 +22,7 @@ export interface TrayDependencies {
 export interface TrayManagerHandlers {
   getMainWindow: () => BrowserWindow | null;
   getSettings: () => AppSettings;
-  saveSettings: (partial: Partial<AppSettings>) => boolean;
+  saveSettings: (partial: Partial<AppSettings>) => boolean | Promise<boolean>;
   onPauseAll: () => Promise<void> | void;
   onResumeAll: () => Promise<void> | void;
   onNavigateSection: (section: string) => void;
@@ -269,7 +269,8 @@ export class TrayManager {
     this.refreshUI();
 
     if (!settings.closeToTrayConfirmed) {
-      this.handlers.saveSettings({ closeToTrayConfirmed: true });
+      void Promise.resolve(this.handlers.saveSettings({ closeToTrayConfirmed: true }))
+        .catch(error => console.error('Could not save tray preference:', error));
       const title = 'DownloadHub Minimized to Tray';
       const body =
         'Active and scheduled downloads keep running in the background. Right-click the tray icon to open or quit.';

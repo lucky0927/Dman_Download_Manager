@@ -8,6 +8,9 @@ on:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   linux:
     name: Build & Verify Linux (AppImage + deb)
@@ -28,14 +31,17 @@ jobs:
       - name: Install npm dependencies
         run: npm ci
 
-      - name: Rebuild native modules for Electron 33
+      - name: Rebuild native modules for pinned Electron
         run: npm run rebuild:electron
 
-      - name: Verify checksums, typecheck, and test suite
-        run: |
-          npm run verify:checksums
-          npx tsc --noEmit
-          npm test
+      - name: Verify bundled checksums and licenses
+        run: npm run verify:checksums
+
+      - name: Verify TypeScript
+        run: npx tsc --noEmit
+
+      - name: Run complete automated suite
+        run: npm test
 
       - name: Package Linux AppImage and deb
         run: npm run package:linux
@@ -54,17 +60,25 @@ jobs:
           test "$(stat -c '%U:%a' release/linux-unpacked/chrome-sandbox)" = "root:4755"
           npm run smoke:linux
 
+      - name: Hash fresh Linux installers
+        run: node scripts/hash-installers.mjs release linux
+
       - name: Upload Linux installers
         uses: actions/upload-artifact@v4
         with:
           name: downloadhub-linux-x64
+          if-no-files-found: error
           path: |
             release/*.AppImage
             release/*.deb
+            release/SHA256SUMS
 
   windows:
     name: Build & Verify Windows (NSIS x64)
-    runs-on: windows-latest
+    # Keep the documented VS 2022 toolchain instead of following latest's VS changes.
+    runs-on: windows-2022
+    env:
+      GYP_MSVS_VERSION: '2022'
     steps:
       - uses: actions/checkout@v4
 
@@ -73,17 +87,35 @@ jobs:
           node-version: 22
           cache: npm
 
+      - name: Validate existing Windows native build tools
+        shell: pwsh
+        run: |
+          $python = (Get-Command python -ErrorAction Stop).Source
+          & $python -c "import sys; assert sys.version_info[:2] == (3, 12), sys.version; print(sys.version)"
+          if ($LASTEXITCODE -ne 0) { throw 'Expected runner Python 3.12' }
+          "NODE_GYP_FORCE_PYTHON=$python" >> $env:GITHUB_ENV
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $visualStudio = & $vswhere -version '[17.0,18.0)' -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          if (-not $visualStudio) { throw 'Visual Studio 2022 C++ tools missing' }
+          $visualStudio
+          $sdk = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\Include" -Directory -ErrorAction Stop | Where-Object { Test-Path (Join-Path $_.FullName 'um\Windows.h') }
+          if (-not $sdk) { throw 'Windows SDK headers missing' }
+          $sdk.Name
+
       - name: Install npm dependencies
         run: npm ci
 
-      - name: Rebuild native modules for Electron 33
+      - name: Rebuild native modules for pinned Electron
         run: npm run rebuild:electron
 
-      - name: Verify checksums, typecheck, and test suite
-        run: |
-          npm run verify:checksums
-          npx tsc --noEmit
-          npm test
+      - name: Verify bundled checksums and licenses
+        run: npm run verify:checksums
+
+      - name: Verify TypeScript
+        run: npx tsc --noEmit
+
+      - name: Run complete automated suite
+        run: npm test
 
       - name: Package Windows NSIS installer
         run: npm run package:win
@@ -91,10 +123,15 @@ jobs:
       - name: Verify unpacked Windows package
         run: npm run verify:package
 
+      - name: Hash fresh Windows installer
+        run: node scripts/hash-installers.mjs release win32
+
       - name: Upload Windows installer
         uses: actions/upload-artifact@v4
         with:
           name: downloadhub-win-x64
+          if-no-files-found: error
           path: |
             release/*.exe
             release/*.exe.blockmap
+            release/SHA256SUMS

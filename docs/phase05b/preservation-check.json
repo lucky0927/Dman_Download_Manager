@@ -1,0 +1,12 @@
+{
+  "baselineFileCount": 154,
+  "protectedFileCount": 83,
+  "changedProtectedFiles": [],
+  "protectedAreas": [
+    "renderer",
+    "bundled binaries/icons/licenses",
+    "public assets",
+    "Phase 05 evidence",
+    "Phase 05A evidence"
+  ]
+}

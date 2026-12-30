@@ -11,6 +11,9 @@
     "output": "release"
   },
   "asar": true,
+  // Packaging scripts explicitly rebuild from source for the exact runtime first.
+  // Avoid a second rebuild by Builder's older, separately bundled rebuild tool.
+  "npmRebuild": false,
   "asarUnpack": [
     "**/node_modules/better-sqlite3/**"
   ],

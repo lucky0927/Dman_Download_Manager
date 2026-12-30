@@ -1,0 +1,17 @@
+{
+  "electronVersion": "45.8.2",
+  "moduleABI": "150",
+  "nodeAPI": "10",
+  "buildConfig": {
+    "target": "45.8.2",
+    "runtime": "electron",
+    "nodedir": "/home/ravana/.electron-gyp/45.8.2",
+    "node_module_version": 150,
+    "target_arch": "x64",
+    "build_from_source": "true",
+    "force_build": null
+  },
+  "bindingSha256": "385fd459d48453416d8c5f6a96035cede3fd3a4669e31735a57f4744597fd309",
+  "bindingSize": 2430360,
+  "sourceBuildForced": true
+}

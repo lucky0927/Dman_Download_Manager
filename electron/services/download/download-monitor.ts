@@ -104,6 +104,7 @@ function isAria2MetadataTask(status: Aria2TaskStatus, item: DownloadRecord): boo
 }
 
 export interface DownloadMonitorCallbacks {
+  onFileObserved?: (id: string, filePath: string) => void;
   onStateChanged: () => void;
   onDownloadEvent: (event: DownloadLifecycleEvent) => void;
   onTaskTerminated: () => Promise<void>;
@@ -113,6 +114,7 @@ export class DownloadMonitor {
   private pollTimer: ReturnType<typeof setTimeout> | null = null;
   private isPolling = false;
   private stopped = true;
+  private readonly pendingSyncs = new Set<Promise<boolean>>();
   private globalDownloadSpeed = 0;
   private globalUploadSpeed = 0;
   private lastPersistAt = new Map<string, number>();
@@ -216,7 +218,18 @@ export class DownloadMonitor {
     }
   }
 
-  async syncOnce(): Promise<boolean> {
+  syncOnce(): Promise<boolean> {
+    const operation = this.performSync();
+    this.pendingSyncs.add(operation);
+    void operation.then(() => this.pendingSyncs.delete(operation), () => this.pendingSyncs.delete(operation));
+    return operation;
+  }
+
+  async drain(): Promise<void> {
+    await Promise.all([...this.pendingSyncs]);
+  }
+
+  private async performSync(): Promise<boolean> {
     if (!this.aria2.isConnected()) return false;
 
     const rpc = this.aria2.getRpcClient();
@@ -459,6 +472,9 @@ export class DownloadMonitor {
             !primaryFile.path.trim().startsWith('[METADATA]')
           ? primaryFile.path
           : item.filePath;
+        if (!isTorrentTask && primaryFile?.path && detectedPath) {
+          this.callbacks.onFileObserved?.(item.id, detectedPath);
+        }
         const detectedName = isMetadataPhase
           ? cleanExistingName
           : btName ||

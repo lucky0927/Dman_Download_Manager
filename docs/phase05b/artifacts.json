@@ -1,0 +1,28 @@
+[
+  {
+    "path": "release/phase05b/DownloadHub-1.0.0.AppImage",
+    "sizeBytes": 144289592,
+    "sha256": "90c36cd1f8aaa97896f0220527d57415b0c474c7cce6ad337a2b385b19ac4941",
+    "sourceFingerprint": "2ba15c74f6cee87378a890673647e8b667b528569ac18599fea150af0c1fcc92",
+    "gitHead": "c2b72d8bdfba07435da4d055715489d3242013de",
+    "dirtyWorkspace": true,
+    "electron": "45.8.2",
+    "betterSqlite3": "13.2.0",
+    "builder": "25.1.8",
+    "architecture": "linux-x64",
+    "published": false
+  },
+  {
+    "path": "release/phase05b/downloadhub_1.0.0_amd64.deb",
+    "sizeBytes": 101823378,
+    "sha256": "391cc32efe9e19a9b53a8d72d0843c891931c214f99d283d0163203c524c405a",
+    "sourceFingerprint": "2ba15c74f6cee87378a890673647e8b667b528569ac18599fea150af0c1fcc92",
+    "gitHead": "c2b72d8bdfba07435da4d055715489d3242013de",
+    "dirtyWorkspace": true,
+    "electron": "45.8.2",
+    "betterSqlite3": "13.2.0",
+    "builder": "25.1.8",
+    "architecture": "linux-x64",
+    "published": false
+  }
+]

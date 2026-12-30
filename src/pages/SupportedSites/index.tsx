@@ -1,15 +1,12 @@
 import React, { useState } from 'react';
-import {
-  Layers,
-  Search,
-  ExternalLink,
-  CheckCircle2,
-  Globe,
-  Clock,
-  AlertCircle,
-} from 'lucide-react';
+import { Layers, Search, ExternalLink, CheckCircle2, Globe, Clock, AlertCircle } from 'lucide-react';
 import { useBrowserStore } from '../../store/useBrowserStore';
 import { useNavStore } from '../../store/useNavStore';
+import { PageHeader } from '../../components/ui/PageHeader';
+import { Card } from '../../components/ui/Card';
+import { Button } from '../../components/ui/Button';
+import { Badge } from '../../components/ui/Badge';
+import { EmptyState } from '../../components/ui/EmptyState';
 
 export type IntegrationStatus =
   | 'Fully Integrated'
@@ -79,7 +76,7 @@ export const SupportedSitesPage: React.FC = () => {
       name: 'Wikimedia Commons',
       category: 'Public Archives',
       status: 'Fully Integrated',
-      operations: ['Direct Media Downloads', 'Metadata Extraction'],
+      operations: ['Direct Media Downloads', 'Browser Navigation'],
       url: 'https://commons.wikimedia.org',
       description: 'Free public media repository with images, sound files, and videos.',
     },
@@ -89,7 +86,7 @@ export const SupportedSitesPage: React.FC = () => {
       status: 'Browser Only',
       operations: ['In-Browser Playback', 'Page Navigation'],
       url: 'https://youtube.com',
-      description: 'Browse in the isolated built-in browser. Direct extractor planned.',
+      description: 'Browse in the isolated built-in browser. Direct video extraction is unavailable.',
     },
     {
       name: 'SoundCloud',
@@ -121,31 +118,31 @@ export const SupportedSitesPage: React.FC = () => {
     switch (status) {
       case 'Fully Integrated':
         return (
-          <span className="flex items-center space-x-1 px-2 py-0.5 rounded-full bg-accent-secondary/15 text-accent-secondary border border-accent-secondary/30 text-[10px] font-mono">
+          <Badge tone="secondary">
             <CheckCircle2 size={11} />
             <span>Fully Integrated</span>
-          </span>
+          </Badge>
         );
       case 'Browser Only':
         return (
-          <span className="flex items-center space-x-1 px-2 py-0.5 rounded-full bg-accent-primary/15 text-accent-primary border border-accent-primary/30 text-[10px] font-mono">
+          <Badge tone="primary">
             <Globe size={11} />
             <span>Browser Only</span>
-          </span>
+          </Badge>
         );
       case 'Planned':
         return (
-          <span className="flex items-center space-x-1 px-2 py-0.5 rounded-full bg-yellow-500/15 text-yellow-400 border border-yellow-500/30 text-[10px] font-mono">
+          <Badge tone="warning">
             <Clock size={11} />
             <span>Planned</span>
-          </span>
+          </Badge>
         );
       case 'Temporarily Unavailable':
         return (
-          <span className="flex items-center space-x-1 px-2 py-0.5 rounded-full bg-red-500/15 text-red-400 border border-red-500/30 text-[10px] font-mono">
+          <Badge tone="danger">
             <AlertCircle size={11} />
             <span>Unavailable</span>
-          </span>
+          </Badge>
         );
     }
   };
@@ -154,10 +151,8 @@ export const SupportedSitesPage: React.FC = () => {
     const matchesSearch =
       p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
       p.description.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesCat =
-      selectedCategory === 'All' || p.category === selectedCategory;
-    const matchesStatus =
-      selectedStatus === 'All' || p.status === selectedStatus;
+    const matchesCat = selectedCategory === 'All' || p.category === selectedCategory;
+    const matchesStatus = selectedStatus === 'All' || p.status === selectedStatus;
     return matchesSearch && matchesCat && matchesStatus;
   });
 
@@ -178,42 +173,36 @@ export const SupportedSitesPage: React.FC = () => {
 
   return (
     <div className="p-6 max-w-7xl mx-auto space-y-6">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-2 border-b border-background-dark-border dark:border-[#1F2E4A]">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-text-dark-primary dark:text-[#F3F6FC]">
-            Supported Sites & Directory
-          </h1>
-          <p className="text-xs text-text-dark-muted mt-1">
-            Transparent matrix of verified sources, integration levels, and capabilities.
-          </p>
-        </div>
-
-        <div className="flex items-center space-x-3">
+      <PageHeader
+        title="Supported Sites & Directory"
+        description="Transparent matrix of verified sources, integration levels, and capabilities."
+        icon={<Layers size={20} />}
+        actions={
           <div className="relative">
-            <Search size={14} className="absolute left-3 top-2.5 text-text-dark-muted" />
+            <Search size={14} className="absolute left-3 top-2.5 text-content-muted" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search providers..."
-              className="pl-8 pr-3 py-1.5 rounded-lg bg-background-dark-card dark:bg-[#16243A] border border-background-dark-border dark:border-[#1F2E4A] text-xs text-text-dark-primary dark:text-[#F3F6FC] focus:outline-none focus:border-accent-primary"
+              className="pl-8 pr-3 py-1.5 rounded-lg bg-surface-card border border-surface-border text-xs text-content-primary placeholder:text-content-muted focus:outline-none focus:border-accent-primary"
             />
           </div>
-        </div>
-      </div>
+        }
+      />
 
       {/* Filter Row */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center space-x-1.5 overflow-x-auto pb-1">
           {categories.map((cat) => (
             <button
+              type="button"
               key={cat}
               onClick={() => setSelectedCategory(cat)}
               className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-all ${
                 selectedCategory === cat
-                  ? 'bg-accent-primary text-background-dark font-semibold'
-                  : 'bg-background-dark-card dark:bg-[#16243A] border border-background-dark-border dark:border-[#1F2E4A] text-text-dark-muted hover:text-text-dark-primary'
+                  ? 'bg-accent-primary text-accent-primary-contrast font-semibold'
+                  : 'bg-surface-card border border-surface-border text-content-muted hover:text-content-primary'
               }`}
             >
               {cat}
@@ -222,11 +211,11 @@ export const SupportedSitesPage: React.FC = () => {
         </div>
 
         <div className="flex items-center space-x-1.5 text-xs">
-          <span className="text-text-dark-muted font-medium">Status:</span>
+          <span className="text-content-muted font-medium">Status:</span>
           <select
             value={selectedStatus}
             onChange={(e) => setSelectedStatus(e.target.value)}
-            className="px-2.5 py-1 rounded-lg bg-background-dark-card dark:bg-[#16243A] border border-background-dark-border dark:border-[#1F2E4A] text-text-dark-primary dark:text-[#F3F6FC] focus:outline-none"
+            className="px-2.5 py-1.5 rounded-lg bg-surface-card border border-surface-border text-content-primary focus:outline-none focus:border-accent-primary"
           >
             <option value="All">All Statuses</option>
             <option value="Fully Integrated">Fully Integrated</option>
@@ -238,79 +227,76 @@ export const SupportedSitesPage: React.FC = () => {
 
       {/* Directory Grid */}
       {filtered.length === 0 ? (
-        <div className="rounded-xl bg-background-dark-card dark:bg-[#16243A] border border-background-dark-border dark:border-[#1F2E4A] p-10 text-center space-y-2.5">
-          <p className="text-sm font-medium text-text-dark-primary dark:text-[#F3F6FC]">
-            No providers match the active filters
-          </p>
-          <button
-            type="button"
-            onClick={() => {
-              setSearchQuery('');
-              setSelectedCategory('All');
-              setSelectedStatus('All');
-            }}
-            className="px-3.5 py-1.5 rounded-lg bg-accent-primary text-[#0B1326] text-xs font-semibold"
-          >
-            Clear Filters
-          </button>
-        </div>
+        <Card>
+          <EmptyState
+            icon={<Layers size={22} />}
+            title="No providers match the active filters"
+            description="Reset category, status, or search filters to view all supported providers."
+            actions={
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={() => {
+                  setSearchQuery('');
+                  setSelectedCategory('All');
+                  setSelectedStatus('All');
+                }}
+              >
+                Clear Filters
+              </Button>
+            }
+          />
+        </Card>
       ) : (
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {filtered.map((item) => (
-          <div
-            key={item.name}
-            className="p-5 rounded-xl bg-background-dark-card dark:bg-[#16243A] border border-background-dark-border dark:border-[#1F2E4A] shadow-sm flex flex-col justify-between"
-          >
-            <div>
-              <div className="flex items-start justify-between">
-                <span className="text-[10px] text-accent-primary font-mono">
-                  {item.category}
-                </span>
-                {getStatusBadge(item.status)}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {filtered.map((item) => (
+            <Card key={item.name} interactive className="p-5 flex flex-col justify-between">
+              <div>
+                <div className="flex items-start justify-between gap-2">
+                  <span className="text-[10px] text-accent-primary font-mono">{item.category}</span>
+                  {getStatusBadge(item.status)}
+                </div>
+
+                <div className="mt-2.5">
+                  <h3 className="text-sm font-bold text-content-primary">{item.name}</h3>
+                  <p className="text-xs text-content-muted mt-1 leading-relaxed">
+                    {item.description}
+                  </p>
+                </div>
+
+                <div className="mt-3 flex flex-wrap gap-1">
+                  {item.operations.map((op) => (
+                    <span
+                      key={op}
+                      className="px-1.5 py-0.5 rounded bg-surface-secondary border border-surface-border text-[10px] text-content-muted font-mono"
+                    >
+                      {op}
+                    </span>
+                  ))}
+                </div>
               </div>
 
-              <div className="mt-2.5">
-                <h3 className="text-sm font-bold text-text-dark-primary dark:text-[#F3F6FC]">
-                  {item.name}
-                </h3>
-                <p className="text-xs text-text-dark-muted mt-1 leading-relaxed">
-                  {item.description}
-                </p>
+              <div className="mt-4 pt-3 border-t border-surface-border flex items-center justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={() => void handleOpenInBrowser(item.url)}
+                  className="text-xs text-accent-secondary hover:underline flex items-center space-x-1 font-medium"
+                >
+                  <Globe size={12} />
+                  <span>In Browser</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleOpen(item.url)}
+                  className="text-xs text-accent-primary hover:underline flex items-center space-x-1 font-medium"
+                >
+                  <span>External</span>
+                  <ExternalLink size={12} />
+                </button>
               </div>
-
-              <div className="mt-3 flex flex-wrap gap-1">
-                {item.operations.map((op) => (
-                  <span
-                    key={op}
-                    className="px-1.5 py-0.5 rounded bg-background-dark-secondary dark:bg-[#111C32] border border-background-dark-border dark:border-[#1F2E4A] text-[10px] text-text-dark-muted font-mono"
-                  >
-                    {op}
-                  </span>
-                ))}
-              </div>
-            </div>
-
-            <div className="mt-4 pt-3 border-t border-background-dark-border dark:border-[#1F2E4A] flex items-center justify-between gap-2">
-              <button
-                type="button"
-                onClick={() => void handleOpenInBrowser(item.url)}
-                className="text-xs text-accent-secondary hover:underline flex items-center space-x-1"
-              >
-                <Globe size={12} />
-                <span>In Browser</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => handleOpen(item.url)}
-                className="text-xs text-accent-primary hover:underline flex items-center space-x-1"
-              >
-                <span>External</span>
-                <ExternalLink size={12} />
-              </button>
-            </div>
-          </div>
-        ))}
-      </div>
+            </Card>
+          ))}
+        </div>
       )}
     </div>
   );

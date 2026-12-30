@@ -3,40 +3,143 @@
 @tailwind utilities;
 
 :root {
-  --color-bg-main: #F8FAFC;
-  --color-bg-secondary: #F1F5F9;
+  /* Light Theme Tokens (from DownloadHub Reference Style) */
+  --dh-bg-main: 242 248 247;           /* #F2F8F7 light-surface */
+  --dh-bg-shell: 234 243 241;          /* #EAF3F1 light-surface-low */
+  --dh-bg-secondary: 234 243 241;      /* #EAF3F1 light-surface-low */
+  --dh-bg-card: 255 255 255;           /* #FFFFFF light-surface-card */
+  --dh-bg-hover: 226 236 234;          /* #E2ECEA light-surface-chip */
+  --dh-border: 213 226 224;            /* #D5E2E0 light-outline */
+  --dh-border-strong: 184 204 201;     /* #B8CCC9 */
+
+  --dh-text-primary: 19 34 35;         /* #132223 light-on-surface */
+  --dh-text-secondary: 45 68 69;       /* #2D4445 */
+  --dh-text-muted: 81 102 103;         /* #516667 light-on-surface-muted */
+
+  --dh-brand-teal: 15 61 62;           /* #0F3D3E */
+  --dh-accent-primary: 15 61 62;       /* #0F3D3E brand-teal CTA/active */
+  --dh-accent-primary-hover: 11 47 48; /* #0B2F30 */
+  --dh-accent-primary-contrast: 255 255 255;
+  --dh-accent-secondary: 21 128 61;    /* #15803D success */
+  --dh-accent-secondary-hover: 17 104 49;
+
+  /* Reference Pastel Tokens (Light) */
+  --dh-pastel-lime-bg: 226 243 190;    /* #E2F3BE */
+  --dh-pastel-lime-fg: 30 45 11;       /* #1E2D0B */
+  --dh-pastel-aqua-bg: 184 234 225;    /* #B8EAE1 */
+  --dh-pastel-aqua-fg: 11 46 41;       /* #0B2E29 */
+  --dh-pastel-rose-bg: 251 209 209;    /* #FBD1D1 */
+  --dh-pastel-rose-fg: 66 20 20;       /* #421414 */
+  --dh-pastel-lavender-bg: 212 217 251;/* #D4D9FB */
+  --dh-pastel-lavender-fg: 24 30 71;   /* #181E47 */
+
+  --dh-status-info: 14 116 144;        /* #0E7490 */
+  --dh-status-warning: 180 83 9;       /* #B45309 */
+  --dh-status-danger: 185 28 28;       /* #B91C1C */
+
+  --dh-shadow-card: 0 1px 2px rgba(19, 34, 35, 0.04), 0 4px 14px rgba(15, 61, 62, 0.04);
+  --dh-shadow-elevated: 0 16px 40px rgba(19, 34, 35, 0.14);
+  --dh-radius-control: 12px;
+  --dh-radius-card: 18px;
+  --dh-radius-dialog: 24px;
+  --dh-space-page: clamp(24px, 2.5vw, 32px);
+
+  --color-bg-main: #F2F8F7;
+  --color-bg-secondary: #EAF3F1;
   --color-bg-card: #FFFFFF;
-  --color-border: #E2E8F0;
-  --color-accent-primary: #63A4FF;
-  --color-accent-secondary: #8AD7A5;
-  --color-text-main: #0F172A;
-  --color-text-muted: #64748B;
+  --color-border: #D5E2E0;
+  --color-accent-primary: #0F3D3E;
+  --color-accent-secondary: #15803D;
+  --color-text-main: #132223;
+  --color-text-muted: #516667;
+
+  color-scheme: light;
 }
 
 .dark {
-  --color-bg-main: #0B1326;
-  --color-bg-secondary: #111C32;
-  --color-bg-card: #16243A;
-  --color-border: #1F2E4A;
-  --color-accent-primary: #63A4FF;
-  --color-accent-secondary: #8AD7A5;
-  --color-text-main: #F3F6FC;
-  --color-text-muted: #91A0B8;
+  /* Dark Theme Tokens (from DownloadHub Dark Mode Reference) */
+  --dh-bg-main: 17 18 21;              /* #111215 dark-surface */
+  --dh-bg-shell: 22 23 27;             /* #16171B dark-surface-low */
+  --dh-bg-secondary: 22 23 27;         /* #16171B dark-surface-low */
+  --dh-bg-card: 28 29 34;              /* #1C1D22 dark-surface-card */
+  --dh-bg-hover: 37 39 46;             /* #25272E dark-surface-chip */
+  --dh-border: 42 44 52;               /* #2A2C34 dark-outline */
+  --dh-border-strong: 58 61 72;        /* #3A3D48 */
+
+  --dh-text-primary: 242 243 245;      /* #F2F3F5 dark-on-surface */
+  --dh-text-secondary: 210 213 220;    /* #D2D5DC */
+  --dh-text-muted: 154 156 166;        /* #9A9CA6 dark-on-surface-muted */
+
+  --dh-brand-teal: 15 61 62;           /* #0F3D3E */
+  --dh-accent-primary: 159 229 217;    /* #9FE5D9 mint-aqua primary highlight on dark */
+  --dh-accent-primary-hover: 138 216 201;
+  --dh-accent-primary-contrast: 17 18 21; /* #111215 */
+  --dh-accent-secondary: 211 238 158;  /* #D3EE9E mint-lime secondary highlight */
+  --dh-accent-secondary-hover: 197 230 139;
+
+  /* Reference Pastel Tokens (Dark) */
+  --dh-pastel-lime-bg: 28 46 34;       /* #1C2E22 */
+  --dh-pastel-lime-fg: 211 238 158;    /* #D3EE9E */
+  --dh-pastel-aqua-bg: 21 45 44;       /* #152D2C */
+  --dh-pastel-aqua-fg: 159 229 217;    /* #9FE5D9 */
+  --dh-pastel-rose-bg: 51 29 33;       /* #331D21 */
+  --dh-pastel-rose-fg: 249 184 184;    /* #F9B8B8 */
+  --dh-pastel-lavender-bg: 30 34 56;   /* #1E2238 */
+  --dh-pastel-lavender-fg: 194 201 250;/* #C2C9FA */
+
+  --dh-status-info: 159 229 217;       /* #9FE5D9 */
+  --dh-status-warning: 251 191 36;     /* #FBBF24 */
+  --dh-status-danger: 249 184 184;     /* #F9B8B8 */
+
+  --dh-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.25), 0 4px 16px rgba(0, 0, 0, 0.22);
+  --dh-shadow-elevated: 0 20px 48px rgba(0, 0, 0, 0.55);
+
+  --color-bg-main: #111215;
+  --color-bg-secondary: #16171B;
+  --color-bg-card: #1C1D22;
+  --color-border: #2A2C34;
+  --color-accent-primary: #9FE5D9;
+  --color-accent-secondary: #D3EE9E;
+  --color-text-main: #F2F3F5;
+  --color-text-muted: #9A9CA6;
+
+  color-scheme: dark;
 }
 
 body {
-  font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   margin: 0;
   padding: 0;
   overflow: hidden;
   user-select: none;
-  background-color: var(--color-bg-main);
-  color: var(--color-text-main);
+  background-color: rgb(var(--dh-bg-main));
+  color: rgb(var(--dh-text-primary));
+  transition: background-color 180ms ease, color 180ms ease;
+}
+
+html { background-color: rgb(var(--dh-bg-main)); }
+
+@layer base {
+  :where(button, a, input, select, textarea):focus-visible {
+    outline: 2px solid rgb(var(--dh-accent-primary));
+    outline-offset: 3px;
+  }
+  input, textarea { user-select: text; }
+}
+
+select option {
+  background-color: rgb(var(--dh-bg-card));
+  color: rgb(var(--dh-text-primary));
 }
 
 .font-mono-numbers {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'Spline Sans Mono', 'JetBrains Mono', monospace;
   font-variant-numeric: tabular-nums;
+}
+
+.dh-focus-ring:focus-visible {
+  outline: 2px solid rgb(var(--dh-accent-primary));
+  outline-offset: 2px;
 }
 
 /* Custom scrollbars */
@@ -50,12 +153,12 @@ body {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(145, 160, 184, 0.25);
+  background: rgb(var(--dh-text-muted) / 0.24);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(145, 160, 184, 0.45);
+  background: rgb(var(--dh-text-muted) / 0.42);
 }
 
 /* Electron window drag helpers */
@@ -65,4 +168,12 @@ body {
 
 .no-drag-region {
   -webkit-app-region: no-drag;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

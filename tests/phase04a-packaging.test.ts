@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import crypto from 'node:crypto';
+import Database from 'better-sqlite3';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -74,7 +75,9 @@ describe('Phase 04A - Packaged Runtime Path Resolution & Assets', () => {
     // Migrates legacy ~/.downloadhub/downloadhub.db once only when not overridden
     const legacyHome = path.join(tmpDir, 'legacy-home');
     fs.mkdirSync(path.join(legacyHome, '.downloadhub'), { recursive: true });
-    fs.writeFileSync(path.join(legacyHome, '.downloadhub', 'downloadhub.db'), 'legacy-sqlite-bytes');
+    const legacy = new Database(path.join(legacyHome, '.downloadhub', 'downloadhub.db'));
+    legacy.exec("CREATE TABLE sentinel (value TEXT); INSERT INTO sentinel VALUES ('preserved')");
+    legacy.close();
     const migratedUserData = path.join(tmpDir, 'migrated-user-data');
     const resMigrated = resolveUserDataPaths({
       argv: ['downloadhub'],
@@ -82,7 +85,9 @@ describe('Phase 04A - Packaged Runtime Path Resolution & Assets', () => {
       electronUserDataPath: migratedUserData,
       homeDir: legacyHome,
     });
-    expect(fs.readFileSync(resMigrated.dbFile, 'utf8')).toBe('legacy-sqlite-bytes');
+    const migrated = new Database(resMigrated.dbFile, { readonly: true });
+    expect(migrated.prepare('SELECT value FROM sentinel').pluck().get()).toBe('preserved');
+    migrated.close();
   });
 
   it('resolves tray icon, app icon, preload/renderer entries, and CLI download arguments', () => {

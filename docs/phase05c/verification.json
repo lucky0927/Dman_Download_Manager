@@ -1,0 +1,87 @@
+{
+  "date": "2026-12-30",
+  "head": "c2b72d8bdfba07435da4d055715489d3242013de",
+  "hostNode": "v24.20.0",
+  "electron": "45.8.2",
+  "betterSqlite3": "13.2.0",
+  "sourceRebuild": true,
+  "typecheck": true,
+  "tests": {
+    "files": 22,
+    "passed": 152,
+    "failed": 0,
+    "skipped": 0,
+    "baselineDefinitionsRetained": 152
+  },
+  "productionBuild": true,
+  "bundledAssetsVerified": 3,
+  "requiredLicensesVerified": true,
+  "hashScriptChecks": [
+    "win32: known digest, spaces, expected formats and exclusion",
+    "win32: refuses existing manifest",
+    "linux: known digest, spaces, expected formats and exclusion",
+    "linux: refuses existing manifest",
+    "rejects missing installers without publishing manifest",
+    "ignores symlink artifacts"
+  ],
+  "workflowYamlParsed": true,
+  "runtime": {
+    "assertions": 37,
+    "errors": [],
+    "pid": 19543,
+    "code": 0,
+    "signal": null,
+    "forced": false,
+    "remaining": []
+  },
+  "observedLiveAppProcesses": [],
+  "node22Executed": false,
+  "windowsExecuted": false,
+  "installersRegenerated": false,
+  "historicalHotfixInstallerHashesRechecked": true,
+  "gitDiffCheck": true,
+  "logs": {
+    "rebuild.log": {
+      "recoveryRelativePath": "rebuild.log",
+      "sha256": "b8a8cd21cc2c609292eaf7bc0504dd88fb4aeaad2d542fb6f32327cecf9995cb",
+      "bytes": 272
+    },
+    "types.log": {
+      "recoveryRelativePath": "types.log",
+      "sha256": "2f52e8ab1c695493d309fa065e03c3b5423346b386861bd541e7288adc09b06d",
+      "bytes": 67
+    },
+    "tests.log": {
+      "recoveryRelativePath": "tests.log",
+      "sha256": "75c7e0e75e95abb96838c341c3b0c24e5148e4ee45a21bee6ef5fdb00e65b472",
+      "bytes": 104181
+    },
+    "build.log": {
+      "recoveryRelativePath": "build.log",
+      "sha256": "0d83b9e6c76534ce32a6264e139c71d8ad36ede3f68740e7a669127f28c60889",
+      "bytes": 1264
+    },
+    "checksums.log": {
+      "recoveryRelativePath": "checksums.log",
+      "sha256": "4c6c40acf86422c3c63214cb5d96cc350990a30c9a0185ba38ead87052661f87",
+      "bytes": 343
+    },
+    "runtime.log": {
+      "recoveryRelativePath": "runtime.log",
+      "sha256": "5016bd7cb2edaeebc552903d7d356d8736e2f72e05633b0c2ed4774f393b42dd",
+      "bytes": 5568
+    }
+  },
+  "freshElectronNativeProbe": {
+    "electron": "45.8.2",
+    "node": "24.24.0",
+    "abi": 150,
+    "nodeApi": 10,
+    "sqlite": "3.54.1",
+    "database": ":memory:"
+  },
+  "existingWarnings": [
+    "PostCSS package module-type warning",
+    "React test act warnings"
+  ]
+}

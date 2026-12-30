@@ -9,6 +9,7 @@ import {
 import { Aria2Manager } from './aria2-manager';
 import { DownloadMonitor, formatAria2Error, mapAria2Status } from './download-monitor';
 import { DownloadQueueService } from './download-queue-service';
+import { DownloadFileOwnership } from './download-file-ownership';
 import { parseMagnetUri, parseTorrentBuffer } from './torrent-utils';
 import type {
   AppSettings,
@@ -45,9 +46,24 @@ export interface DownloadServiceCallbacks {
 export class DownloadService {
   private readonly queueService: DownloadQueueService;
   private readonly monitor: DownloadMonitor;
-  private readonly customFilenames = new Map<string, string>();
+  private readonly fileOwnership: DownloadFileOwnership;
   private readonly pendingTorrents = new Map<string, PendingTorrentEntry>();
-  private isProcessingQueue = false;
+  private stopped = false;
+  private dispatchChain: Promise<void> = Promise.resolve();
+
+  private coordinateDispatch<T>(operation: () => Promise<T>): Promise<T> {
+    const next = this.dispatchChain.then(operation);
+    this.dispatchChain = next.then(() => {}, () => {});
+    return next;
+  }
+
+  private startIfAvailable(id: string): Promise<DownloadRecord | null> {
+    return this.coordinateDispatch(async () => {
+      const record = this.db.getDownloadById(id);
+      if (!record || record.status !== 'queued' || this.queueService.isQueuePaused() || this.queueService.getAvailableSlots() <= 0) return record;
+      return this.dispatchToAria2(record);
+    });
+  }
 
   constructor(
     private readonly db: DatabaseService,
@@ -55,16 +71,19 @@ export class DownloadService {
     private readonly getSettings: () => AppSettings,
     private readonly callbacks: DownloadServiceCallbacks = {}
   ) {
+    this.fileOwnership = new DownloadFileOwnership(this.db);
     this.queueService = new DownloadQueueService(
       this.db,
       () => Math.max(1, this.getSettings().maxConcurrentDownloads ?? 3)
     );
 
     this.monitor = new DownloadMonitor(this.db, this.aria2, {
+      onFileObserved: (id, filePath) => this.fileOwnership.observe(id, filePath),
       onStateChanged: () => {
         this.emitAllUpdates();
       },
       onDownloadEvent: (event) => {
+        if (event.type === 'completed') this.fileOwnership.release(event.download.id);
         this.callbacks.onDownloadEvent?.(event);
       },
       onTaskTerminated: async () => {
@@ -74,6 +93,7 @@ export class DownloadService {
   }
 
   async start(): Promise<void> {
+    this.stopped = false;
     // 1. Recover queue integrity from SQLite before dispatching anything
     this.queueService.recoverOnRestart();
 
@@ -173,8 +193,19 @@ export class DownloadService {
   }
 
   async stop(): Promise<void> {
+    if (this.stopped) return;
+    this.stopped = true;
     this.monitor.stop();
+    await this.dispatchChain;
+    await this.monitor.drain();
+    await this.monitor.syncOnce();
     await this.aria2.stop();
+    // aria2 may atomically replace control files while flushing a paused transfer.
+    for (const item of this.db.listDownloadsByStatus(['active', 'waiting', 'paused', 'failed'])) {
+      if (item.sourceType !== 'magnet' && item.sourceType !== 'torrent' && item.filePath) {
+        this.fileOwnership.observe(item.id, item.filePath);
+      }
+    }
   }
 
   async syncWithAria2(): Promise<boolean> {
@@ -313,22 +344,19 @@ export class DownloadService {
       updatedAt: now,
     };
 
-    if (prepared.explicitFilename) {
-      this.customFilenames.set(id, prepared.explicitFilename);
-    }
-
-    this.db.insertDownload(record);
+    const reservedPath = this.fileOwnership.reserve(id, prepared.destination, prepared.filename);
+    record.filePath = reservedPath;
+    record.fileName = record.name = path.basename(reservedPath);
+    try { this.db.insertDownload(record); }
+    catch (error) { this.fileOwnership.release(id); throw error; }
     this.queueService.enqueue(id, prepared.priority);
 
     const shouldStart = input.startImmediately ?? settings.autoStartDownloads;
     if (shouldStart && !this.queueService.isQueuePaused()) {
-      const slots = this.queueService.getAvailableSlots();
-      if (slots > 0) {
-        const started = await this.dispatchToAria2(record);
-        this.emitAllUpdates();
-        this.monitor.scheduleNextPoll(250);
-        return started;
-      }
+      const started = await this.startIfAvailable(id);
+      this.emitAllUpdates();
+      this.monitor.scheduleNextPoll(250);
+      return started ?? record;
     }
 
     this.emitAllUpdates();
@@ -356,6 +384,7 @@ export class DownloadService {
       }
     }
 
+    record = this.fileOwnership.prepare(record);
     const isTorrent = record.sourceType === 'magnet' || record.sourceType === 'torrent';
     const rpcOptions: Record<string, string> = {
       dir: record.destination,
@@ -382,28 +411,10 @@ export class DownloadService {
       rpcOptions['max-tries'] = String(record.maxRetries);
       rpcOptions['retry-wait'] = '2';
 
-      const outputName = this.customFilenames.get(record.id) || record.fileName;
-      if (outputName) {
-        rpcOptions.out = outputName;
-      }
-
-      // If resuming an HTTP download after restart and a partial file exists without its .aria2
-      // control file, remove stale fragment so aria2 re-downloads cleanly to the target filename.
-      if (
-        record.filePath &&
-        fs.existsSync(record.filePath) &&
-        !fs.existsSync(`${record.filePath}.aria2`)
-      ) {
-        if (record.status === 'paused' || record.status === 'queued') {
-          try {
-            if (fs.statSync(record.filePath).isFile()) {
-              fs.unlinkSync(record.filePath);
-            }
-          } catch {
-            // Ignore; aria2 will auto-rename if locked
-          }
-        }
-      }
+      rpcOptions.out = record.fileName;
+      rpcOptions['allow-overwrite'] = 'false';
+      rpcOptions['auto-file-renaming'] = 'true';
+      rpcOptions.continue = this.fileOwnership.canResume(record.id) ? 'true' : 'false';
     }
 
     try {
@@ -450,17 +461,13 @@ export class DownloadService {
   }
 
   async processQueue(): Promise<void> {
-    if (this.isProcessingQueue) return;
-    this.isProcessingQueue = true;
-    try {
-      const nextItems = this.queueService.getNextDownloadsToStart();
-      for (const item of nextItems) {
+    return this.coordinateDispatch(async () => {
+      if (this.stopped) return;
+      for (const item of this.queueService.getNextDownloadsToStart()) {
         if (this.queueService.getAvailableSlots() <= 0) break;
         await this.dispatchToAria2(item);
       }
-    } finally {
-      this.isProcessingQueue = false;
-    }
+    });
   }
 
   async pauseDownload(id: string): Promise<DownloadRecord | null> {
@@ -471,6 +478,7 @@ export class DownloadService {
     if (record.gid && this.aria2.isConnected()) {
       try {
         await this.aria2.getRpcClient().forcePause(record.gid);
+        if (record.filePath) this.fileOwnership.observe(id, record.filePath);
       } catch {
         // Ignore if already paused/stopped in aria2
       }
@@ -491,44 +499,47 @@ export class DownloadService {
   }
 
   async resumeDownload(id: string): Promise<DownloadRecord | null> {
-    const record = this.db.getDownloadById(id);
-    if (!record) return null;
-    if (record.status === 'completed') return record;
+    return this.coordinateDispatch(async () => {
+      const record = this.db.getDownloadById(id);
+      if (!record) return null;
+      if (record.status === 'completed') return record;
 
-    // Respect concurrency limits when resuming if slots are full
-    if (this.queueService.getAvailableSlots() <= 0) {
-      this.queueService.enqueue(id, record.priority ?? 0);
-      const queued = this.db.updateDownload(id, {
-        status: 'queued',
-        errorCode: null,
-        errorMessage: null,
-      });
-      this.emitAllUpdates();
-      return queued;
-    }
-
-    let updated: DownloadRecord | null = null;
-    if (record.gid && record.status === 'paused' && this.aria2.isConnected()) {
-      try {
-        await this.aria2.getRpcClient().unpause(record.gid);
-        this.queueService.dequeue(id);
-        updated = this.db.updateDownload(id, {
-          status: 'active',
-          startedAt: record.startedAt ?? new Date().toISOString(),
+      // Respect concurrency limits when resuming if slots are full
+      if (this.queueService.isQueuePaused() || this.queueService.getAvailableSlots() <= 0) {
+        this.queueService.enqueue(id, record.priority ?? 0);
+        const queued = this.db.updateDownload(id, {
+          status: 'queued',
           errorCode: null,
           errorMessage: null,
         });
-      } catch {
+        this.emitAllUpdates();
+        return queued;
+      }
+
+      let updated: DownloadRecord | null = null;
+      if (record.gid && record.status === 'paused' && this.aria2.isConnected()) {
+        try {
+          await this.aria2.getRpcClient().unpause(record.gid);
+          this.queueService.dequeue(id);
+          updated = this.db.updateDownload(id, {
+            status: 'active',
+            startedAt: record.startedAt ?? new Date().toISOString(),
+            errorCode: null,
+            errorMessage: null,
+          });
+        } catch {
+          updated = await this.dispatchToAria2(record);
+        }
+      } else {
         updated = await this.dispatchToAria2(record);
       }
-    } else {
-      updated = await this.dispatchToAria2(record);
-    }
 
-    this.emitAllUpdates();
-    this.monitor.scheduleNextPoll(250);
-    return updated;
+      this.emitAllUpdates();
+      this.monitor.scheduleNextPoll(250);
+      return updated;
+    });
   }
+
 
   async cancelDownload(id: string): Promise<DownloadRecord | null> {
     const record = this.db.getDownloadById(id);
@@ -549,7 +560,7 @@ export class DownloadService {
     }
 
     this.queueService.dequeue(id);
-    this.customFilenames.delete(id);
+    this.fileOwnership.release(id);
     const updated = this.db.updateDownload(id, {
       status: 'removed',
       gid: null,
@@ -594,13 +605,8 @@ export class DownloadService {
     });
     if (!reset) return null;
 
-    if (this.queueService.getAvailableSlots() <= 0) {
-      this.queueService.enqueue(id, record.priority ?? 0);
-      this.emitAllUpdates();
-      return this.db.getDownloadById(id);
-    }
-
-    const dispatched = await this.dispatchToAria2(reset);
+    this.queueService.enqueue(id, record.priority ?? 0);
+    const dispatched = await this.startIfAvailable(id);
     this.emitAllUpdates();
     this.monitor.scheduleNextPoll(250);
     return dispatched;
@@ -669,7 +675,7 @@ export class DownloadService {
     }
 
     this.queueService.dequeue(id);
-    this.customFilenames.delete(id);
+    this.fileOwnership.release(id);
 
     if (deleteFile && record.filePath) {
       const resolvedDest = path.resolve(record.destination);
@@ -722,11 +728,11 @@ export class DownloadService {
             // Ignore
           }
         }
-        this.customFilenames.delete(id);
+        this.fileOwnership.release(id);
       }
     } else {
       for (const id of uniqueIds) {
-        this.customFilenames.delete(id);
+        this.fileOwnership.release(id);
       }
     }
 
@@ -767,7 +773,7 @@ export class DownloadService {
       }
 
       this.queueService.dequeue(id);
-      this.customFilenames.delete(id);
+      this.fileOwnership.release(id);
       updates.push({
         id,
         patch: {
@@ -791,18 +797,21 @@ export class DownloadService {
   }
 
   clearCompletedDownloads(): BulkActionResult {
+    for (const item of this.db.listDownloadsByStatus(['completed'])) this.fileOwnership.release(item.id);
     const affectedCount = this.db.clearDownloadsByStatus(['completed']);
     this.emitAllUpdates();
     return { success: true, affectedCount };
   }
 
   clearFailedDownloads(): BulkActionResult {
+    for (const item of this.db.listDownloadsByStatus(['failed'])) this.fileOwnership.release(item.id);
     const affectedCount = this.db.clearDownloadsByStatus(['failed']);
     this.emitAllUpdates();
     return { success: true, affectedCount };
   }
 
   clearHistory(): number {
+    for (const item of this.db.listDownloadsByStatus(['completed', 'failed', 'removed'])) this.fileOwnership.release(item.id);
     const count = this.db.clearFinishedHistory();
     this.emitAllUpdates();
     return count;
@@ -1051,13 +1060,10 @@ export class DownloadService {
 
     const shouldStart = input.startImmediately ?? settings.autoStartDownloads;
     if (shouldStart && !this.queueService.isQueuePaused()) {
-      const slots = this.queueService.getAvailableSlots();
-      if (slots > 0) {
-        const started = await this.dispatchToAria2(record);
-        this.emitAllUpdates();
-        this.monitor.scheduleNextPoll(250);
-        return started;
-      }
+      const started = await this.startIfAvailable(id);
+      this.emitAllUpdates();
+      this.monitor.scheduleNextPoll(250);
+      return started ?? record;
     }
 
     this.emitAllUpdates();
@@ -1142,87 +1148,110 @@ export class DownloadService {
     if (!gid || !this.aria2.isConnected() || Object.keys(rpcOptions).length === 0) {
       return;
     }
+    await this.aria2.getRpcClient().changeOption(gid, rpcOptions);
+  }
+
+  private async persistTaskOptions(
+    record: DownloadRecord, patch: Partial<Omit<DownloadRecord, 'id' | 'createdAt'>>,
+    rpcOptions: Record<string, string>
+  ): Promise<DownloadRecord | null> {
+    let updated: DownloadRecord | null;
     try {
-      await this.aria2.getRpcClient().changeOption(gid, rpcOptions);
-    } catch {
-      // Ignore if task already stopped in aria2
+      await this.applyLiveTaskOptions(record.gid, rpcOptions);
+      updated = this.db.updateDownload(record.id, patch);
+    } catch (error) {
+      const rollback: Record<string, string> = {};
+      for (const option of Object.keys(rpcOptions)) {
+        const oldValue = option === 'max-download-limit' ? record.maxSpeedLimitKbps
+          : option === 'max-upload-limit' ? record.maxUploadLimitKbps ?? 0
+          : option === 'seed-ratio' ? record.seedRatio ?? 0
+          : option === 'seed-time' ? record.seedTimeMinutes ?? 0 : record.maxConnections;
+        rollback[option] = option.endsWith('-limit') && oldValue > 0 ? `${oldValue}K` : String(oldValue);
+      }
+      try { await this.applyLiveTaskOptions(record.gid, rollback); }
+      catch {
+        await this.aria2.stop();
+        throw new Error(`Download options were not saved; the engine was stopped because rollback failed: ${(error as Error).message}`);
+      }
+      throw error;
     }
+    this.emitAllUpdates();
+    return updated;
   }
 
   async updateDownloadLimits(
     id: string,
     limits: UpdateDownloadLimitsInput
   ): Promise<DownloadRecord | null> {
-    const record = this.db.getDownloadById(id);
-    if (!record) return null;
+    return this.coordinateDispatch(async () => {
+      const record = this.db.getDownloadById(id);
+      if (!record) return null;
 
-    const patch: Partial<Omit<DownloadRecord, 'id' | 'createdAt'>> = {};
-    const rpcOptions: Record<string, string> = {};
+      const patch: Partial<Omit<DownloadRecord, 'id' | 'createdAt'>> = {};
+      const rpcOptions: Record<string, string> = {};
 
-    if (limits.maxSpeedLimitKbps !== undefined) {
-      const dl = Math.max(0, Math.floor(Number(limits.maxSpeedLimitKbps) || 0));
-      patch.maxSpeedLimitKbps = dl;
-      rpcOptions['max-download-limit'] = dl > 0 ? `${dl}K` : '0';
-    }
-    if (limits.maxUploadLimitKbps !== undefined) {
-      const ul = Math.max(0, Math.floor(Number(limits.maxUploadLimitKbps) || 0));
-      patch.maxUploadLimitKbps = ul;
-      if (record.sourceType === 'magnet' || record.sourceType === 'torrent') {
-        rpcOptions['max-upload-limit'] = ul > 0 ? `${ul}K` : '0';
+      if (limits.maxSpeedLimitKbps !== undefined) {
+        const dl = Math.max(0, Math.floor(Number(limits.maxSpeedLimitKbps) || 0));
+        patch.maxSpeedLimitKbps = dl;
+        rpcOptions['max-download-limit'] = dl > 0 ? `${dl}K` : '0';
       }
-    }
-    if (limits.maxConnections !== undefined) {
-      const conn = Math.max(1, Math.min(16, Math.floor(Number(limits.maxConnections) || 5)));
-      patch.maxConnections = conn;
-      if (record.sourceType !== 'magnet' && record.sourceType !== 'torrent') {
-        rpcOptions['max-connection-per-server'] = String(conn);
-        rpcOptions.split = String(conn);
+      if (limits.maxUploadLimitKbps !== undefined) {
+        const ul = Math.max(0, Math.floor(Number(limits.maxUploadLimitKbps) || 0));
+        patch.maxUploadLimitKbps = ul;
+        if (record.sourceType === 'magnet' || record.sourceType === 'torrent') {
+          rpcOptions['max-upload-limit'] = ul > 0 ? `${ul}K` : '0';
+        }
       }
-    }
+      if (limits.maxConnections !== undefined) {
+        const conn = Math.max(1, Math.min(16, Math.floor(Number(limits.maxConnections) || 5)));
+        patch.maxConnections = conn;
+        if (record.sourceType !== 'magnet' && record.sourceType !== 'torrent') {
+          rpcOptions['max-connection-per-server'] = String(conn);
+          rpcOptions.split = String(conn);
+        }
+      }
 
-    await this.applyLiveTaskOptions(record.gid, rpcOptions);
-    const updated = this.db.updateDownload(id, patch);
-    this.emitAllUpdates();
-    return updated;
+      return this.persistTaskOptions(record, patch, rpcOptions);
+    });
   }
+
 
   async updateTorrentOptions(
     id: string,
     options: UpdateTorrentOptionsInput
   ): Promise<DownloadRecord | null> {
-    const record = this.db.getDownloadById(id);
-    if (!record) return null;
+    return this.coordinateDispatch(async () => {
+      const record = this.db.getDownloadById(id);
+      if (!record) return null;
 
-    const patch: Partial<Omit<DownloadRecord, 'id' | 'createdAt'>> = {};
-    const rpcOptions: Record<string, string> = {};
+      const patch: Partial<Omit<DownloadRecord, 'id' | 'createdAt'>> = {};
+      const rpcOptions: Record<string, string> = {};
 
-    if (options.maxSpeedLimitKbps !== undefined) {
-      const dl = Math.max(0, Math.floor(options.maxSpeedLimitKbps));
-      patch.maxSpeedLimitKbps = dl;
-      rpcOptions['max-download-limit'] = dl > 0 ? `${dl}K` : '0';
-    }
-    if (options.maxUploadLimitKbps !== undefined) {
-      const ul = Math.max(0, Math.floor(options.maxUploadLimitKbps));
-      patch.maxUploadLimitKbps = ul;
-      rpcOptions['max-upload-limit'] = ul > 0 ? `${ul}K` : '0';
-    }
-    if (options.seedRatio !== undefined) {
-      const ratio = Math.max(0, Number(options.seedRatio) || 0);
-      patch.seedRatio = ratio;
-      rpcOptions['seed-ratio'] = String(ratio);
-    }
-    if (options.seedTimeMinutes !== undefined) {
-      const mins = Math.max(0, Math.floor(options.seedTimeMinutes));
-      patch.seedTimeMinutes = mins;
-      rpcOptions['seed-time'] = String(mins);
-    }
+      if (options.maxSpeedLimitKbps !== undefined) {
+        const dl = Math.max(0, Math.floor(options.maxSpeedLimitKbps));
+        patch.maxSpeedLimitKbps = dl;
+        rpcOptions['max-download-limit'] = dl > 0 ? `${dl}K` : '0';
+      }
+      if (options.maxUploadLimitKbps !== undefined) {
+        const ul = Math.max(0, Math.floor(options.maxUploadLimitKbps));
+        patch.maxUploadLimitKbps = ul;
+        rpcOptions['max-upload-limit'] = ul > 0 ? `${ul}K` : '0';
+      }
+      if (options.seedRatio !== undefined) {
+        const ratio = Math.max(0, Number(options.seedRatio) || 0);
+        patch.seedRatio = ratio;
+        rpcOptions['seed-ratio'] = String(ratio);
+      }
+      if (options.seedTimeMinutes !== undefined) {
+        const mins = Math.max(0, Math.floor(options.seedTimeMinutes));
+        patch.seedTimeMinutes = mins;
+        rpcOptions['seed-time'] = String(mins);
+      }
 
-    await this.applyLiveTaskOptions(record.gid, rpcOptions);
-
-    const updated = this.db.updateDownload(id, patch);
-    this.emitAllUpdates();
-    return updated;
+      return this.persistTaskOptions(record, patch, rpcOptions);
+    });
   }
+
 
   // --- Queries & Settings ---
 
@@ -1264,58 +1293,39 @@ export class DownloadService {
     };
   }
 
-  async applyGlobalBandwidthLimits(
-    maxDownloadSpeedKbps: number,
-    maxUploadSpeedKbps: number
-  ): Promise<void> {
-    const dlKbps = Math.max(0, Math.floor(Number(maxDownloadSpeedKbps) || 0));
-    const ulKbps = Math.max(0, Math.floor(Number(maxUploadSpeedKbps) || 0));
-
-    this.aria2.updateOptions({
-      maxOverallDownloadLimitKbps: dlKbps,
-      maxOverallUploadLimitKbps: ulKbps,
-    });
-
-    if (this.aria2.isConnected()) {
-      try {
+  async applyGlobalBandwidthLimits(maxDownloadSpeedKbps: number, maxUploadSpeedKbps: number): Promise<void> {
+    return this.coordinateDispatch(async () => {
+      const dlKbps = Math.max(0, Math.floor(Number(maxDownloadSpeedKbps) || 0));
+      const ulKbps = Math.max(0, Math.floor(Number(maxUploadSpeedKbps) || 0));
+      if (this.aria2.isConnected()) {
         await this.aria2.getRpcClient().changeGlobalOption({
           'max-overall-download-limit': dlKbps > 0 ? `${dlKbps}K` : '0',
           'max-overall-upload-limit': ulKbps > 0 ? `${ulKbps}K` : '0',
         });
-      } catch {
-        // Ignore transient RPC option failure
       }
-    }
-    this.emitAllUpdates();
+      this.aria2.updateOptions({ maxOverallDownloadLimitKbps: dlKbps, maxOverallUploadLimitKbps: ulKbps });
+      this.emitAllUpdates();
+    });
   }
 
   async applySettings(settings: AppSettings): Promise<void> {
-    const dlKbps = Math.max(0, Math.floor(Number(settings.maxDownloadSpeedKbps) || 0));
-    const ulKbps = Math.max(0, Math.floor(Number(settings.maxUploadSpeedKbps ?? 0) || 0));
-
-    this.aria2.updateOptions({
-      downloadDir: settings.downloadDir,
-      maxConcurrentDownloads: settings.maxConcurrentDownloads,
-      maxOverallDownloadLimitKbps: dlKbps,
-      maxOverallUploadLimitKbps: ulKbps,
-      binaryPath: settings.aria2BinaryPath,
-    });
-
-    if (this.aria2.isConnected()) {
-      try {
+    return this.coordinateDispatch(async () => {
+      const dlKbps = Math.max(0, Math.floor(Number(settings.maxDownloadSpeedKbps) || 0));
+      const ulKbps = Math.max(0, Math.floor(Number(settings.maxUploadSpeedKbps ?? 0) || 0));
+      if (this.aria2.isConnected()) {
         await this.aria2.getRpcClient().changeGlobalOption({
           dir: settings.downloadDir,
           'max-concurrent-downloads': String(Math.max(1, settings.maxConcurrentDownloads)),
           'max-overall-download-limit': dlKbps > 0 ? `${dlKbps}K` : '0',
           'max-overall-upload-limit': ulKbps > 0 ? `${ulKbps}K` : '0',
         });
-      } catch {
-        // Ignore transient RPC option failure
       }
-    }
-
-    await this.processQueue();
-    this.emitAllUpdates();
+      this.aria2.updateOptions({
+        downloadDir: settings.downloadDir, maxConcurrentDownloads: settings.maxConcurrentDownloads,
+        maxOverallDownloadLimitKbps: dlKbps, maxOverallUploadLimitKbps: ulKbps,
+        binaryPath: settings.aria2BinaryPath,
+      });
+    });
   }
 
   private emitAllUpdates(): void {

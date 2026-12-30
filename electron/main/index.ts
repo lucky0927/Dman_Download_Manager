@@ -1,6 +1,7 @@
-import { app, BrowserWindow, dialog, ipcMain, Notification, shell } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, nativeTheme, Notification, shell } from 'electron';
 import path from 'node:path';
 import os from 'node:os';
+import { pathToFileURL } from 'node:url';
 import type { AppSettings } from '../types/ipc';
 import { DatabaseService } from '../services/database';
 import { Aria2Manager } from '../services/download/aria2-manager';
@@ -9,13 +10,21 @@ import { BrowserManager } from '../services/browser/browser-manager';
 import { DownloadSchedulerService } from '../services/scheduler/download-scheduler';
 import { BandwidthService } from '../services/bandwidth/bandwidth-service';
 import { TrayManager } from '../services/tray/tray-manager';
+import { SettingsService, readPersistedSettings } from '../services/settings/settings-service';
+import { installMainDiagnostics } from '../services/main-diagnostics';
+import { watchVerificationParent } from '../services/verification-parent';
 import {
   extractInitialDownloadArgs,
   resolveAppWindowIconPath,
   resolveElectronEntryPaths,
   resolveUserDataPaths,
 } from '../services/runtime-paths';
-import { registerIpcHandlers } from './ipc-handlers';
+import { isTrustedIpcSenderUrl, registerIpcHandlers } from './ipc-handlers';
+
+const entryPaths = resolveElectronEntryPaths(__dirname);
+const developmentUrl = !app.isPackaged ? process.env.VITE_DEV_SERVER_URL : undefined;
+const rendererUrl = developmentUrl || pathToFileURL(entryPaths.rendererHtmlPath).href;
+const rendererMode = developmentUrl ? 'development' as const : 'production' as const;
 
 // Only disable Chromium's OS sandbox on Linux when explicitly requested via CLI/env
 // (e.g., restricted container/AppArmor environments lacking unprivileged userns or SUID chrome-sandbox).
@@ -34,6 +43,7 @@ const userDataResolution = resolveUserDataPaths({
 if (app.getPath('userData') !== userDataResolution.userDataDir) {
   app.setPath('userData', userDataResolution.userDataDir);
 }
+const diagnostics = installMainDiagnostics(userDataResolution.userDataDir);
 
 let mainWindow: BrowserWindow | null = null;
 const legacySettingsFile = userDataResolution.legacySettingsFile;
@@ -64,6 +74,15 @@ let schedulerService: DownloadSchedulerService | null = null;
 let bandwidthService: BandwidthService | null = null;
 let trayManager: TrayManager | null = null;
 let isShuttingDown = false;
+let exitCode = 0;
+let startup: Promise<void> = Promise.resolve();
+let lastKnownSettings = defaultSettings;
+
+const verificationParent = watchVerificationParent(() => {
+  diagnostics.record('verification-parent-disconnected');
+  if (!isShuttingDown) app.quit();
+}, error => { exitCode = 1; diagnostics.error('Verification lifetime pipe failed:', error); });
+app.once('quit', () => verificationParent?.destroy());
 
 function getDb(): DatabaseService {
   if (!db) {
@@ -74,41 +93,38 @@ function getDb(): DatabaseService {
 }
 
 function loadSettings(): AppSettings {
-  try {
-    return getDb().getSettings(defaultSettings);
-  } catch (err) {
-    console.error('Failed to load settings from SQLite:', err);
-    return defaultSettings;
-  }
+  if (isShuttingDown) return lastKnownSettings;
+  lastKnownSettings = readPersistedSettings(() => getDb().getSettings(defaultSettings),
+    error => diagnostics.error('Failed to load settings from SQLite:', error));
+  return lastKnownSettings;
 }
 
-function saveSettings(settings: Partial<AppSettings>): boolean {
-  try {
-    const saved = getDb().saveSettings(settings);
-    const updated = loadSettings();
-    if (downloadService) {
-      void downloadService.applySettings(updated);
-    }
-    if (bandwidthService) {
-      sendToRenderer('bandwidth:updated', bandwidthService.getSnapshot());
-    }
+const settingsService = new SettingsService({
+  load: loadSettings,
+  persist: (patch) => getDb().saveSettings(patch),
+  getEngine: () => downloadService,
+  onSaved: () => {
+    if (bandwidthService) sendToRenderer('bandwidth:updated', bandwidthService.getSnapshot());
     trayManager?.refreshUI();
-    return saved;
-  } catch (err) {
-    console.error('Failed to save settings:', err);
-    return false;
-  }
+    void downloadService?.processQueue().catch(error => diagnostics.error('Could not process download queue:', error));
+  },
+});
+
+async function saveSettings(settings: Partial<AppSettings>): Promise<boolean> {
+  try { return await settingsService.save(settings); }
+  catch (error) { diagnostics.error('Could not save settings:', error); throw error; }
 }
 
 function sendToRenderer(channel: string, ...args: unknown[]): void {
-  if (mainWindow && !mainWindow.isDestroyed()) {
+  if (!isShuttingDown && mainWindow && !mainWindow.isDestroyed() && !mainWindow.webContents.isDestroyed()) {
     mainWindow.webContents.send(channel, ...args);
   }
 }
 
 function createWindow(): void {
   const isMac = process.platform === 'darwin';
-  const entryPaths = resolveElectronEntryPaths(__dirname);
+  const theme = loadSettings().theme;
+  const dark = theme === 'dark' || (theme === 'system' && nativeTheme.shouldUseDarkColors);
   const windowIcon = resolveAppWindowIconPath({
     platform: process.platform,
     resourcesPath: process.resourcesPath,
@@ -125,7 +141,8 @@ function createWindow(): void {
     ...(windowIcon ? { icon: windowIcon } : {}),
     frame: false,
     titleBarStyle: isMac ? 'hiddenInset' : 'hidden',
-    backgroundColor: '#0B1326',
+    show: false,
+    backgroundColor: dark ? '#111215' : '#F2F8F7',
     webPreferences: {
       preload: entryPaths.preloadPath,
       sandbox: true,
@@ -133,6 +150,8 @@ function createWindow(): void {
       nodeIntegration: false,
     },
   });
+
+  mainWindow.once('ready-to-show', () => mainWindow?.show());
 
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
     if (url.startsWith('https://') || url.startsWith('http://')) {
@@ -143,19 +162,7 @@ function createWindow(): void {
 
   // Prevent the privileged app window from ever navigating away to arbitrary remote content
   mainWindow.webContents.on('will-navigate', (event, targetUrl) => {
-    const devOrigin = process.env.VITE_DEV_SERVER_URL
-      ? new URL(process.env.VITE_DEV_SERVER_URL).origin
-      : null;
-    try {
-      const parsed = new URL(targetUrl);
-      const allowedDev = Boolean(devOrigin && parsed.origin === devOrigin);
-      const allowedProd = !devOrigin && parsed.protocol === 'file:';
-      if (!allowedDev && !allowedProd) {
-        event.preventDefault();
-      }
-    } catch {
-      event.preventDefault();
-    }
+    if (!isTrustedIpcSenderUrl(targetUrl, rendererUrl, rendererMode)) event.preventDefault();
   });
 
   // Deny unnecessary hardware/media permission prompts in the privileged application session
@@ -164,8 +171,8 @@ function createWindow(): void {
   });
   mainWindow.webContents.session.setPermissionCheckHandler(() => false);
 
-  if (process.env.VITE_DEV_SERVER_URL) {
-    void mainWindow.loadURL(process.env.VITE_DEV_SERVER_URL);
+  if (developmentUrl) {
+    void mainWindow.loadURL(developmentUrl);
   } else {
     void mainWindow.loadFile(entryPaths.rendererHtmlPath);
   }
@@ -199,7 +206,7 @@ async function handleCliUrlArgs(argv: string[]): Promise<void> {
       });
     }
   } catch (err) {
-    console.error('Failed to process CLI download argument:', err);
+    diagnostics.error('Failed to process CLI download argument:', err);
   }
 }
 
@@ -218,7 +225,8 @@ if (!gotTheLock) {
     void handleCliUrlArgs(commandLine);
   });
 
-  app.whenReady().then(async () => {
+  startup = app.whenReady().then(async () => {
+    if (isShuttingDown) return;
     const database = getDb();
     const initialSettings = loadSettings();
 
@@ -288,7 +296,7 @@ if (!gotTheLock) {
       }
     );
 
-    bandwidthService = new BandwidthService(database, downloadService, {
+    bandwidthService = new BandwidthService(database, {
       getSettings: loadSettings,
       saveSettings,
       onBandwidthUpdated: (snapshot) => {
@@ -329,6 +337,11 @@ if (!gotTheLock) {
     });
 
     registerIpcHandlers({
+      authorization: {
+        getTrustedWebContents: () => !isShuttingDown && mainWindow && !mainWindow.isDestroyed() ? mainWindow.webContents : null,
+        rendererUrl,
+        mode: rendererMode,
+      },
       ipcMain,
       getDownloadService: () => downloadService,
       getBrowserManager: () => browserManager,
@@ -383,8 +396,10 @@ if (!gotTheLock) {
     trayManager.initialize();
     browserManager.initialize();
     await downloadService.start();
+    if (isShuttingDown) return;
     await schedulerService.start();
     await handleCliUrlArgs(process.argv);
+    diagnostics.record('ready', { aria2Pid: aria2.getProcessId(), aria2Connected: aria2.isConnected() });
 
     app.on('activate', () => {
       if (trayManager) {
@@ -393,42 +408,36 @@ if (!gotTheLock) {
         createWindow();
       }
     });
+  }).catch(error => {
+    exitCode = 1;
+    diagnostics.error('Application startup failed:', error);
+    if (!isShuttingDown) app.quit();
   });
 
   app.on('before-quit', async (event) => {
+    event.preventDefault();
     if (isShuttingDown) return;
     isShuttingDown = true;
     trayManager?.markQuitting();
-    event.preventDefault();
-    try {
-      schedulerService?.stop();
-    } catch {
-      // Ignore
-    }
-    try {
-      browserManager?.destroyAll();
-    } catch {
-      // Ignore
-    }
-    try {
-      await downloadService?.stop();
-    } catch {
-      // Ignore
-    }
-    try {
-      trayManager?.destroy();
-    } catch {
-      // Ignore
-    }
-    try {
-      db?.close();
-    } catch {
-      // Ignore
-    }
-    app.exit(0);
+    diagnostics.record('shutdown-started');
+    const step = async (name: string, action: () => unknown) => {
+      try { await action(); diagnostics.record('shutdown-step', { name }); }
+      catch (error) { exitCode = 1; diagnostics.error(`Shutdown failed (${name}):`, error); }
+    };
+    await step('startup-settled', () => startup);
+    await step('scheduler-stopped', () => schedulerService?.stopAndDrain());
+    await step('settings-settled', () => settingsService.drain());
+    await step('browser-closed', () => browserManager?.destroyAll());
+    await step('downloads-and-aria2-stopped', () => downloadService?.stop());
+    await step('tray-destroyed', () => trayManager?.destroy());
+    await step('sqlite-closed', () => db?.close());
+    exitCode = exitCode || Number(process.exitCode) || 0;
+    diagnostics.record('shutdown-complete', { exitCode });
+    app.exit(exitCode);
   });
 
   app.on('window-all-closed', () => {
+    if (isShuttingDown) return;
     if (trayManager?.isActive() && loadSettings().minimizeToTray && !trayManager.isAppQuitting()) {
       return;
     }
@@ -439,6 +448,7 @@ if (!gotTheLock) {
 
   for (const sig of ['SIGTERM', 'SIGINT'] as const) {
     process.on(sig, () => {
+      if (isShuttingDown) return;
       trayManager?.markQuitting();
       app.quit();
     });

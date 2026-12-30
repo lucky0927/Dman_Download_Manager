@@ -1,3 +1,4 @@
+import { ipcAuthorization, trustedIpcEvent } from './helpers/ipc';
 // @vitest-environment node
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import fs from 'node:fs';
@@ -668,6 +669,7 @@ describe('Phase 03C - BrowserManager Lifecycle, Security, History & Downloads', 
     } as unknown as Electron.IpcMain;
 
     registerIpcHandlers({
+      authorization: ipcAuthorization,
       ipcMain: fakeIpcMain,
       getDownloadService: () => null,
       getBrowserManager: () => manager,

@@ -5,13 +5,19 @@ import {
   AlertCircle,
   Trash2,
   Save,
+  User,
 } from 'lucide-react';
 import { useAppStatusStore } from '../../store/useAppStatusStore';
 import { useDownloadsStore } from '../../store/useDownloadsStore';
 import { formatBytes } from '../../utils/format';
+import { PageHeader } from '../../components/ui/PageHeader';
+import { Card } from '../../components/ui/Card';
+import { Button } from '../../components/ui/Button';
+import { Badge } from '../../components/ui/Badge';
 
 export const AccountPage: React.FC = () => {
-  const { totalDownloadedBytes, completedDownloadsCount, fetchInitialData } = useAppStatusStore();
+  const { totalDownloadedBytes, completedDownloadsCount, fetchInitialData, setProfile } =
+    useAppStatusStore();
   const { clearHistory, initializeDownloads } = useDownloadsStore();
 
   const [displayName, setDisplayName] = useState('Local User');
@@ -28,15 +34,17 @@ export const AccountPage: React.FC = () => {
         .then((profile) => {
           setDisplayName(profile.displayName || 'Local User');
           setAvatarSeed(profile.avatarSeed || 'D');
+          setProfile(profile);
         })
         .catch(() => {});
     }
-  }, []);
+  }, [setProfile]);
 
   const handleSaveProfile = async () => {
     setErrorNotice(null);
     const trimmedName = displayName.trim();
-    const trimmedSeed = avatarSeed.trim().toUpperCase() || trimmedName.charAt(0).toUpperCase() || 'D';
+    const trimmedSeed =
+      avatarSeed.trim().toUpperCase() || trimmedName.charAt(0).toUpperCase() || 'D';
     if (!trimmedName) {
       setErrorNotice('Display name cannot be empty.');
       return;
@@ -51,6 +59,7 @@ export const AccountPage: React.FC = () => {
         });
         setDisplayName(updated.displayName);
         setAvatarSeed(updated.avatarSeed);
+        setProfile(updated);
       }
       setSavedNotice('Profile preferences saved to SQLite database.');
       setTimeout(() => setSavedNotice(null), 2500);
@@ -76,45 +85,43 @@ export const AccountPage: React.FC = () => {
 
   return (
     <div className="p-6 max-w-4xl mx-auto space-y-6">
-      <div className="pb-3 border-b border-background-dark-border dark:border-[#1F2E4A]">
-        <h1 className="text-2xl font-bold tracking-tight text-text-dark-primary dark:text-[#F3F6FC]">
-          Local Profile
-        </h1>
-        <p className="text-xs text-text-dark-muted mt-1">
-          Manage your offline profile, usage statistics, and local database settings.
-        </p>
-      </div>
+      <PageHeader
+        title="Local Profile"
+        description="Manage your offline profile, usage statistics, and local database settings."
+        icon={<User size={20} />}
+      />
 
       {errorNotice && (
-        <div className="p-3.5 rounded-xl bg-red-500/15 border border-red-500/40 text-red-400 text-xs flex items-center space-x-2">
+        <div
+          role="alert"
+          className="p-3.5 rounded-xl bg-status-danger/12 border border-status-danger/35 text-status-danger text-xs flex items-center space-x-2"
+        >
           <AlertCircle size={16} />
           <span>{errorNotice}</span>
         </div>
       )}
 
       {savedNotice && (
-        <div className="p-3.5 rounded-xl bg-accent-secondary/15 border border-accent-secondary/40 text-accent-secondary text-xs flex items-center space-x-2 animate-in fade-in duration-200">
+        <div className="p-3.5 rounded-xl bg-accent-secondary/12 border border-accent-secondary/35 text-accent-secondary text-xs flex items-center space-x-2">
           <CheckCircle2 size={16} />
           <span>{savedNotice}</span>
         </div>
       )}
 
-      <div className="p-6 rounded-xl bg-background-dark-card dark:bg-[#16243A] border border-background-dark-border dark:border-[#1F2E4A] shadow-sm space-y-5">
+      <Card className="p-6 space-y-5">
         <div className="flex items-center space-x-4">
-          <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-accent-primary to-accent-secondary flex items-center justify-center text-[#0B1326] font-bold text-2xl shadow-lg shadow-accent-primary/20">
+          <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-accent-primary to-accent-secondary flex items-center justify-center text-accent-primary-contrast font-bold text-2xl shadow-lg shadow-accent-primary/20 shrink-0">
             {(avatarSeed || 'D').charAt(0).toUpperCase()}
           </div>
-          <div>
-            <div className="flex items-center space-x-2">
-              <h2 className="text-base font-bold text-text-dark-primary dark:text-[#F3F6FC]">
-                {displayName}
-              </h2>
-              <span className="flex items-center space-x-1 px-2 py-0.5 rounded-full bg-accent-secondary/15 text-accent-secondary border border-accent-secondary/30 text-[10px] font-mono">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-base font-bold text-content-primary truncate">{displayName}</h2>
+              <Badge tone="secondary">
                 <ShieldCheck size={11} />
                 <span>Offline / Local Only</span>
-              </span>
+              </Badge>
             </div>
-            <p className="text-xs text-text-dark-muted mt-0.5">
+            <p className="text-xs text-content-muted mt-0.5">
               No cloud synchronization • Complete local privacy
             </p>
           </div>
@@ -122,19 +129,17 @@ export const AccountPage: React.FC = () => {
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
           <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-text-dark-primary dark:text-[#F3F6FC]">
-              Display Name
-            </label>
+            <label className="text-xs font-semibold text-content-primary">Display Name</label>
             <input
               type="text"
               value={displayName}
               onChange={(e) => setDisplayName(e.target.value)}
-              className="w-full px-3.5 py-2 rounded-lg bg-background-dark-secondary dark:bg-[#111C32] border border-background-dark-border dark:border-[#1F2E4A] text-xs text-text-dark-primary dark:text-[#F3F6FC] focus:outline-none focus:border-accent-primary"
+              className="w-full px-3.5 py-2 rounded-lg bg-surface-secondary border border-surface-border text-xs text-content-primary focus:outline-none focus:border-accent-primary"
             />
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-text-dark-primary dark:text-[#F3F6FC]">
+            <label className="text-xs font-semibold text-content-primary">
               Avatar Letter / Monogram
             </label>
             <input
@@ -142,77 +147,70 @@ export const AccountPage: React.FC = () => {
               maxLength={2}
               value={avatarSeed}
               onChange={(e) => setAvatarSeed(e.target.value)}
-              className="w-full px-3.5 py-2 rounded-lg bg-background-dark-secondary dark:bg-[#111C32] border border-background-dark-border dark:border-[#1F2E4A] text-xs text-text-dark-primary dark:text-[#F3F6FC] focus:outline-none focus:border-accent-primary uppercase font-mono"
+              className="w-full px-3.5 py-2 rounded-lg bg-surface-secondary border border-surface-border text-xs text-content-primary focus:outline-none focus:border-accent-primary uppercase font-mono"
             />
           </div>
         </div>
 
         <div className="pt-2 flex justify-end">
-          <button
-            type="button"
+          <Button
+            variant="primary"
+            size="md"
             disabled={isSaving}
             onClick={() => void handleSaveProfile()}
-            className="flex items-center space-x-1.5 px-4 py-2 rounded-lg bg-accent-primary text-[#0B1326] font-semibold text-xs shadow-md shadow-accent-primary/20 hover:bg-accent-primary-hover transition-colors disabled:opacity-50"
           >
             <Save size={14} className="stroke-[2.5]" />
             <span>{isSaving ? 'Saving...' : 'Save Profile'}</span>
-          </button>
+          </Button>
         </div>
-      </div>
+      </Card>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
-        <div className="p-4 rounded-xl bg-background-dark-card dark:bg-[#16243A] border border-background-dark-border dark:border-[#1F2E4A]">
-          <div className="text-[11px] text-text-dark-muted font-medium">All-time Bandwidth</div>
-          <div className="text-lg font-bold text-text-dark-primary dark:text-[#F3F6FC] font-mono mt-1">
+        <Card className="p-4">
+          <div className="text-[11px] text-content-muted font-medium">All-time Bandwidth</div>
+          <div className="text-lg font-bold text-content-primary font-mono mt-1">
             {formatBytes(totalDownloadedBytes)}
           </div>
-        </div>
-        <div className="p-4 rounded-xl bg-background-dark-card dark:bg-[#16243A] border border-background-dark-border dark:border-[#1F2E4A]">
-          <div className="text-[11px] text-text-dark-muted font-medium">Files Finished</div>
+        </Card>
+        <Card className="p-4">
+          <div className="text-[11px] text-content-muted font-medium">Files Finished</div>
           <div className="text-lg font-bold text-accent-secondary font-mono mt-1">
             {completedDownloadsCount}
           </div>
-        </div>
-        <div className="p-4 rounded-xl bg-background-dark-card dark:bg-[#16243A] border border-background-dark-border dark:border-[#1F2E4A]">
-          <div className="text-[11px] text-text-dark-muted font-medium">Account Mode</div>
-          <div className="text-sm font-bold text-accent-primary mt-1">
-            100% Local SQLite
-          </div>
-        </div>
+        </Card>
+        <Card className="p-4">
+          <div className="text-[11px] text-content-muted font-medium">Account Mode</div>
+          <div className="text-sm font-bold text-accent-primary mt-1">100% Local SQLite</div>
+        </Card>
       </div>
 
-      <div className="p-6 rounded-xl bg-background-dark-card dark:bg-[#16243A] border border-background-dark-border dark:border-[#1F2E4A] space-y-4">
-        <h3 className="text-sm font-bold text-text-dark-primary dark:text-[#F3F6FC]">
-          Data & Privacy Management
-        </h3>
-        <p className="text-xs text-text-dark-muted leading-relaxed">
-          You have full ownership of your data. The database file is located in your operating system application data folder and finished records can be cleared at any time without deleting downloaded files on disk.
+      <Card className="p-6 space-y-4">
+        <h3 className="text-sm font-bold text-content-primary">Data & Privacy Management</h3>
+        <p className="text-xs text-content-muted leading-relaxed">
+          You have full ownership of your data. The database file is located in your operating
+          system application data folder and finished records can be cleared at any time without
+          deleting downloaded files on disk.
         </p>
         {confirmClear ? (
           <div className="flex items-center space-x-2">
             <button
+              type="button"
               onClick={() => void handleClearHistory()}
               className="px-3.5 py-2 rounded-lg bg-red-500 text-white text-xs font-semibold hover:bg-red-600 transition-colors"
             >
               Confirm Clear History
             </button>
-            <button
-              onClick={() => setConfirmClear(false)}
-              className="px-3.5 py-2 rounded-lg bg-background-dark-secondary text-text-dark-muted text-xs hover:text-text-dark-primary transition-colors"
-            >
+            <Button variant="secondary" size="md" onClick={() => setConfirmClear(false)}>
               Cancel
-            </button>
+            </Button>
           </div>
         ) : (
-          <button
-            onClick={() => setConfirmClear(true)}
-            className="flex items-center space-x-2 px-3.5 py-2 rounded-lg bg-red-500/10 text-red-400 border border-red-500/30 text-xs font-semibold hover:bg-red-500/20 transition-colors"
-          >
+          <Button variant="danger" size="md" onClick={() => setConfirmClear(true)}>
             <Trash2 size={14} />
             <span>Clear Download History</span>
-          </button>
+          </Button>
         )}
-      </div>
+      </Card>
     </div>
   );
 };

@@ -1,0 +1,26 @@
+[
+  {
+    "path": "release/phase05b-hotfix/DownloadHub-1.0.0.AppImage",
+    "sizeBytes": 144293292,
+    "sha256": "293da339f8c9bd5c14be9892960e40c7ce4bc19bad20996d26c910b01cb82081",
+    "gitHead": "c2b72d8bdfba07435da4d055715489d3242013de",
+    "dirtyWorkspace": true,
+    "sourceFingerprint": "950c8a81bdeba5c3782ca6bb15d8eeea74f5fd9e40aaf5d0bcdcb36e0078b670",
+    "electron": "45.8.2",
+    "betterSqlite3": "13.2.0",
+    "builder": "25.1.8",
+    "published": false
+  },
+  {
+    "path": "release/phase05b-hotfix/downloadhub_1.0.0_amd64.deb",
+    "sizeBytes": 101812998,
+    "sha256": "a7d19312face99936f09eda5a5b4e6e4d575baf44b9e13a0c89bfe83428c4d48",
+    "gitHead": "c2b72d8bdfba07435da4d055715489d3242013de",
+    "dirtyWorkspace": true,
+    "sourceFingerprint": "950c8a81bdeba5c3782ca6bb15d8eeea74f5fd9e40aaf5d0bcdcb36e0078b670",
+    "electron": "45.8.2",
+    "betterSqlite3": "13.2.0",
+    "builder": "25.1.8",
+    "published": false
+  }
+]

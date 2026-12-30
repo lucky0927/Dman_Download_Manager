@@ -1,3 +1,4 @@
+import { ipcAuthorization, trustedIpcEvent } from './helpers/ipc';
 // @vitest-environment node
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import type { IpcMain, MenuItemConstructorOptions } from 'electron';
@@ -346,9 +347,12 @@ describe('Phase 03D - System Tray & Bandwidth Management', () => {
       const aria2 = createMockAria2Manager(rpc);
 
       const dlService = new DownloadService(db, aria2, () => db.getSettings(settings));
-      const bwService = new BandwidthService(db, dlService, {
+      const bwService = new BandwidthService(db, {
         getSettings: () => db.getSettings(settings),
-        saveSettings: (patch) => db.saveSettings(patch),
+        saveSettings: async (patch) => {
+          await dlService.applyGlobalBandwidthLimits(patch.maxDownloadSpeedKbps ?? 0, patch.maxUploadSpeedKbps ?? 0);
+          return db.saveSettings(patch);
+        },
       });
 
       const initial = bwService.getSnapshot();
@@ -421,9 +425,12 @@ describe('Phase 03D - System Tray & Bandwidth Management', () => {
       const aria2 = createMockAria2Manager(rpc);
 
       const dlService = new DownloadService(db, aria2, () => db.getSettings(settings));
-      const bwService = new BandwidthService(db, dlService, {
+      const bwService = new BandwidthService(db, {
         getSettings: () => db.getSettings(settings),
-        saveSettings: (patch) => db.saveSettings(patch),
+        saveSettings: async (patch) => {
+          await dlService.applyGlobalBandwidthLimits(patch.maxDownloadSpeedKbps ?? 0, patch.maxUploadSpeedKbps ?? 0);
+          return db.saveSettings(patch);
+        },
       });
 
       const httpRecord = await dlService.addDownload({
@@ -455,12 +462,16 @@ describe('Phase 03D - System Tray & Bandwidth Management', () => {
         },
       };
       registerIpcHandlers({
+      authorization: ipcAuthorization,
         ipcMain: fakeIpc as unknown as IpcMain,
         getDownloadService: () => dlService,
         getBandwidthService: () => bwService,
         getDb: () => db,
         loadSettings: () => db.getSettings(settings),
-        saveSettings: (patch) => db.saveSettings(patch),
+        saveSettings: async (patch) => {
+          await dlService.applyGlobalBandwidthLimits(patch.maxDownloadSpeedKbps ?? 0, patch.maxUploadSpeedKbps ?? 0);
+          return db.saveSettings(patch);
+        },
         windowControls: {
           minimize: () => {},
           maximize: () => {},
@@ -476,9 +487,9 @@ describe('Phase 03D - System Tray & Bandwidth Management', () => {
       });
 
       await expect(
-        handlers.get('downloads:updateLimits')!({}, httpRecord.id, { maxSpeedLimitKbps: -5 })
+        handlers.get('downloads:updateLimits')!(trustedIpcEvent, httpRecord.id, { maxSpeedLimitKbps: -5 })
       ).rejects.toThrow();
-      await handlers.get('downloads:updateLimits')!({}, httpRecord.id, { maxSpeedLimitKbps: 0 });
+      await handlers.get('downloads:updateLimits')!(trustedIpcEvent, httpRecord.id, { maxSpeedLimitKbps: 0 });
       expect(db.getDownloadById(httpRecord.id)?.maxSpeedLimitKbps).toBe(0);
       expect(rpc.taskOptionsHistory.at(-1)?.options['max-download-limit']).toBe('0');
     });

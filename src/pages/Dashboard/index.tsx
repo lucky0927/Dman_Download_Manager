@@ -1,83 +1,43 @@
-import React from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   DownloadCloud,
   CheckCircle2,
-  Clock,
   AlertCircle,
-  HardDrive,
-  Cpu,
-  ArrowDown,
-  PlusCircle,
-  ExternalLink,
-  FolderOpen,
-  Sparkles,
   Pause,
   Play,
-  XCircle,
-  RotateCcw,
-  Trash2,
-  FileCheck2,
-  Film,
-  Music,
-  Image,
-  FileText,
-  Package,
-  Gamepad2,
-  Archive,
-  Layers,
-  ArrowUp,
-  ArrowDown as ArrowDownIcon,
+  PlusCircle,
+  ExternalLink,
+  Sparkles,
+  Gauge,
+  FolderOpen,
+  CalendarClock,
 } from 'lucide-react';
 import { useAppStatusStore } from '../../store/useAppStatusStore';
 import { useDownloadsStore } from '../../store/useDownloadsStore';
+import { useBandwidthStore } from '../../store/useBandwidthStore';
+import { useSchedulerStore } from '../../store/useSchedulerStore';
 import { useNavStore } from '../../store/useNavStore';
-import { formatBytes, formatDuration, formatSpeed } from '../../utils/format';
-import type { DownloadRecord, DownloadStatus, MediaCategory } from '../../types';
+import { useToastStore } from '../../store/useToastStore';
+import { formatBytes, formatSpeed } from '../../utils/format';
+import { getSafeDownloadTimestamp } from '../../utils/library';
+import { buildStorageSplit, buildCompletedWeek } from '../../utils/dashboard';
+import { Card } from '../../components/ui/Card';
+import { Button } from '../../components/ui/Button';
+import { EmptyState } from '../../components/ui/EmptyState';
+import { LoadingState } from '../../components/ui/LoadingState';
+import { DownloadItemCard } from '../../components/ui/DownloadItemCard';
 
-const STATUS_BADGES: Record<
-  DownloadStatus,
-  { label: string; className: string }
-> = {
-  active: {
-    label: 'Downloading',
-    className: 'bg-accent-primary/15 text-accent-primary border-accent-primary/30',
-  },
-  waiting: {
-    label: 'Waiting',
-    className: 'bg-cyan-500/15 text-cyan-400 border-cyan-500/30',
-  },
-  queued: {
-    label: 'Queued',
-    className: 'bg-blue-500/15 text-blue-400 border-blue-500/30',
-  },
-  paused: {
-    label: 'Paused',
-    className: 'bg-amber-500/15 text-amber-400 border-amber-500/30',
-  },
-  completed: {
-    label: 'Completed',
-    className: 'bg-accent-secondary/15 text-accent-secondary border-accent-secondary/30',
-  },
-  failed: {
-    label: 'Failed',
-    className: 'bg-red-500/15 text-red-400 border-red-500/30',
-  },
-  removed: {
-    label: 'Removed',
-    className: 'bg-slate-500/15 text-text-dark-muted border-slate-500/30',
-  },
-};
+type ActivityFilter = 'all' | 'active' | 'completed' | 'attention';
 
-const CATEGORY_ICONS: Record<MediaCategory, React.ElementType> = {
-  videos: Film,
-  audio: Music,
-  images: Image,
-  documents: FileText,
-  software: Package,
-  games: Gamepad2,
-  archives: Archive,
-  other: Layers,
-};
+const BAR_COLORS = [
+  'bg-pastel-rose dark:bg-pastel-on-rose/75',
+  'bg-pastel-lavender dark:bg-pastel-on-lavender/75',
+  'bg-pastel-lime dark:bg-pastel-on-lime',
+  'bg-pastel-aqua dark:bg-pastel-on-aqua/85',
+  'bg-pastel-rose dark:bg-pastel-on-rose/75',
+  'bg-pastel-aqua dark:bg-pastel-on-aqua/85',
+  'bg-brand-teal dark:bg-pastel-aqua',
+];
 
 export const DashboardPage: React.FC = () => {
   const {
@@ -89,14 +49,18 @@ export const DashboardPage: React.FC = () => {
     currentDownloadSpeedBytes,
     currentUploadSpeedBytes,
     maxConcurrentDownloads,
-    engineStatus,
     storageInfo,
+    speedHistory,
   } = useAppStatusStore();
 
   const {
     downloads,
+    activeDownloads,
     queuedDownloads,
+    failedDownloads,
     queueState,
+    initialized,
+    isLoading,
     pauseDownload,
     resumeDownload,
     cancelDownload,
@@ -111,7 +75,17 @@ export const DashboardPage: React.FC = () => {
     revealInFolder,
   } = useDownloadsStore();
 
+  const { profiles, activeProfileId } = useBandwidthStore();
+  const schedules = useSchedulerStore((s) => s.schedules);
   const { setActiveSection } = useNavStore();
+  const [activityFilter, setActivityFilter] = useState<ActivityFilter>('all');
+  const [historyView, setHistoryView] = useState<'week' | 'live'>('week');
+  const addToast = useToastStore((s) => s.addToast);
+  const runAction = async (action: Promise<unknown>) => {
+    try { await action; } catch (error) {
+      addToast({ variant: 'error', title: 'Download action failed', message: (error as Error).message || 'Please try again.' });
+    }
+  };
 
   const hasAnyDownloads =
     downloads.length > 0 ||
@@ -120,17 +94,68 @@ export const DashboardPage: React.FC = () => {
     queuedDownloadsCount > 0 ||
     failedDownloadsCount > 0;
 
-  const storageUsedPercent =
-    storageInfo.totalSpaceBytes > 0
-      ? Math.min(
-          100,
-          Math.round(
-            ((storageInfo.totalSpaceBytes - storageInfo.freeSpaceBytes) /
-              storageInfo.totalSpaceBytes) *
-              100
-          )
-        )
-      : 0;
+  const activeProfile =
+    profiles.find((p) => p.id === activeProfileId) ?? profiles[0] ?? null;
+
+  const activeStreamsCount = useMemo(
+    () => activeDownloads.reduce((sum, item) => sum + (item.maxConnections || 0), 0),
+    [activeDownloads]
+  );
+
+  const latestFailedMessage = useMemo(() => {
+    const failed = failedDownloads[0] ?? downloads.find((d) => d.status === 'failed');
+    return failed?.errorMessage || null;
+  }, [failedDownloads, downloads]);
+
+  const nextSchedule = useMemo(() => {
+    return (
+      schedules
+        .filter((s) => s.status === 'scheduled')
+        .sort((a, b) => Date.parse(a.scheduledAt) - Date.parse(b.scheduledAt))[0] ?? null
+    );
+  }, [schedules]);
+
+  const filteredActivity = useMemo(() => {
+    const sorted = [...downloads].sort((a, b) => getSafeDownloadTimestamp(b) - getSafeDownloadTimestamp(a));
+    switch (activityFilter) {
+      case 'active': return sorted.filter((d) => ['active', 'waiting', 'queued'].includes(d.status));
+      case 'completed': return sorted.filter((d) => d.status === 'completed');
+      case 'attention': return sorted.filter((d) => ['failed', 'paused'].includes(d.status));
+      default: return sorted;
+    }
+  }, [downloads, activityFilter]);
+
+  const peakSpeed = useMemo(() => {
+    const fromHistory = speedHistory.reduce((max, s) => Math.max(max, s.dl), 0);
+    return Math.max(fromHistory, currentDownloadSpeedBytes);
+  }, [speedHistory, currentDownloadSpeedBytes]);
+
+  // Real 4-bar vertical indicator heights derived from recent live speed samples
+  const liveEqualizerBars = useMemo(() => {
+    const recent = speedHistory.slice(-4);
+    const maxSample = Math.max(1024, ...recent.map((s) => s.dl), currentDownloadSpeedBytes);
+    const values = [
+      recent[0]?.dl ?? 0,
+      recent[1]?.dl ?? 0,
+      recent[2]?.dl ?? 0,
+      recent[3]?.dl ?? currentDownloadSpeedBytes,
+    ];
+    return values.map((val) => {
+      if (val <= 0) return 18;
+      return Math.max(22, Math.min(100, Math.round((val / maxSample) * 100)));
+    });
+  }, [speedHistory, currentDownloadSpeedBytes]);
+
+  const storageSplit = useMemo(() => buildStorageSplit(downloads), [downloads]);
+  const weeklyBars = useMemo(() => buildCompletedWeek(downloads), [downloads]);
+  const livePoints = useMemo(() => {
+    const peak = Math.max(1, ...speedHistory.map((sample) => sample.dl));
+    const start = speedHistory[0]?.timestamp ?? 0;
+    const duration = Math.max(1, (speedHistory.at(-1)?.timestamp ?? start) - start);
+    return speedHistory.map((sample) =>
+      `${(sample.timestamp - start) / duration * 600},${120 - sample.dl / peak * 110}`
+    ).join(' ');
+  }, [speedHistory]);
 
   const handleMoveQueuedItem = (downloadId: string, direction: -1 | 1) => {
     const orderedIds = queuedDownloads.map((item) => item.id);
@@ -140,461 +165,383 @@ export const DashboardPage: React.FC = () => {
     const nextOrder = [...orderedIds];
     const [moved] = nextOrder.splice(index, 1);
     nextOrder.splice(targetIndex, 0, moved);
-    void reorderQueue(nextOrder);
+    void runAction(reorderQueue(nextOrder));
   };
 
-  const renderTaskRow = (item: DownloadRecord) => {
-    const badge = STATUS_BADGES[item.status] ?? STATUS_BADGES.paused;
-    const progress =
-      item.totalSizeBytes > 0
-        ? Math.min(100, Math.max(0, item.progressPercent))
-        : item.status === 'completed'
-        ? 100
-        : 0;
-    const CategoryIcon = CATEGORY_ICONS[item.category] ?? Layers;
-    const queueIdx =
-      item.status === 'queued' ? queuedDownloads.findIndex((q) => q.id === item.id) : -1;
-
-    return (
-      <div
-        key={item.id}
-        className="px-5 py-4 hover:bg-background-dark-secondary/40 dark:hover:bg-[#111C32]/50 transition-colors space-y-2.5"
-      >
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center space-x-2.5">
-              <div className="w-6 h-6 rounded-md bg-accent-primary/10 border border-accent-primary/20 flex items-center justify-center text-accent-primary flex-shrink-0">
-                <CategoryIcon size={13} />
-              </div>
-              <span className="text-sm font-semibold text-text-dark-primary dark:text-[#F3F6FC] truncate">
-                {item.name}
-              </span>
-              <span
-                className={`text-[10px] font-mono px-2 py-0.5 rounded-full border whitespace-nowrap ${badge.className}`}
-              >
-                {badge.label}
-              </span>
-              <span className="text-[10px] font-mono uppercase px-1.5 py-0.5 rounded bg-background-dark-secondary dark:bg-[#111C32] text-text-dark-muted border border-background-dark-border dark:border-[#1F2E4A]">
-                {item.category}
-              </span>
-            </div>
-            <p className="text-[11px] text-text-dark-muted font-mono truncate mt-0.5">
-              {item.url}
-            </p>
-            {item.status === 'failed' && item.errorMessage && (
-              <p className="text-[11px] text-red-400 mt-1">{item.errorMessage}</p>
-            )}
-          </div>
-
-          {/* Action buttons */}
-          <div className="flex items-center space-x-1.5 flex-shrink-0">
-            {(item.status === 'active' || item.status === 'waiting') && (
-              <>
-                <button
-                  onClick={() => void pauseDownload(item.id)}
-                  className="p-1.5 rounded-lg bg-background-dark-secondary dark:bg-[#111C32] border border-background-dark-border dark:border-[#1F2E4A] text-amber-400 hover:bg-amber-500/15 transition-colors"
-                  title="Pause Download"
-                >
-                  <Pause size={14} />
-                </button>
-                <button
-                  onClick={() => void cancelDownload(item.id)}
-                  className="p-1.5 rounded-lg bg-background-dark-secondary dark:bg-[#111C32] border border-background-dark-border dark:border-[#1F2E4A] text-red-400 hover:bg-red-500/15 transition-colors"
-                  title="Cancel Download"
-                >
-                  <XCircle size={14} />
-                </button>
-              </>
-            )}
-
-            {(item.status === 'paused' || item.status === 'queued') && (
-              <>
-                {item.status === 'queued' && queueIdx >= 0 && (
-                  <>
-                    <button
-                      onClick={() => handleMoveQueuedItem(item.id, -1)}
-                      disabled={queueIdx === 0}
-                      className="p-1.5 rounded-lg bg-background-dark-secondary dark:bg-[#111C32] border border-background-dark-border dark:border-[#1F2E4A] text-text-dark-muted hover:text-text-dark-primary disabled:opacity-40 transition-colors"
-                      title="Move Up in Queue"
-                    >
-                      <ArrowUp size={13} />
-                    </button>
-                    <button
-                      onClick={() => handleMoveQueuedItem(item.id, 1)}
-                      disabled={queueIdx === queuedDownloads.length - 1}
-                      className="p-1.5 rounded-lg bg-background-dark-secondary dark:bg-[#111C32] border border-background-dark-border dark:border-[#1F2E4A] text-text-dark-muted hover:text-text-dark-primary disabled:opacity-40 transition-colors"
-                      title="Move Down in Queue"
-                    >
-                      <ArrowDownIcon size={13} />
-                    </button>
-                  </>
-                )}
-                <button
-                  onClick={() => void resumeDownload(item.id)}
-                  className="p-1.5 rounded-lg bg-background-dark-secondary dark:bg-[#111C32] border border-background-dark-border dark:border-[#1F2E4A] text-accent-secondary hover:bg-accent-secondary/15 transition-colors"
-                  title={item.status === 'queued' ? 'Start Now' : 'Resume Download'}
-                >
-                  <Play size={14} />
-                </button>
-                <button
-                  onClick={() => void cancelDownload(item.id)}
-                  className="p-1.5 rounded-lg bg-background-dark-secondary dark:bg-[#111C32] border border-background-dark-border dark:border-[#1F2E4A] text-red-400 hover:bg-red-500/15 transition-colors"
-                  title="Cancel Download"
-                >
-                  <XCircle size={14} />
-                </button>
-              </>
-            )}
-
-            {(item.status === 'failed' || item.status === 'removed') && (
-              <button
-                onClick={() => void retryDownload(item.id)}
-                className="p-1.5 rounded-lg bg-background-dark-secondary dark:bg-[#111C32] border border-background-dark-border dark:border-[#1F2E4A] text-accent-primary hover:bg-accent-primary/15 transition-colors"
-                title="Retry Download"
-              >
-                <RotateCcw size={14} />
-              </button>
-            )}
-
-            {item.status === 'completed' && (
-              <>
-                <button
-                  onClick={() => void openFile(item.id)}
-                  className="p-1.5 rounded-lg bg-background-dark-secondary dark:bg-[#111C32] border border-background-dark-border dark:border-[#1F2E4A] text-accent-secondary hover:bg-accent-secondary/15 transition-colors"
-                  title="Open File"
-                >
-                  <FileCheck2 size={14} />
-                </button>
-                <button
-                  onClick={() => void revealInFolder(item.id)}
-                  className="p-1.5 rounded-lg bg-background-dark-secondary dark:bg-[#111C32] border border-background-dark-border dark:border-[#1F2E4A] text-accent-primary hover:bg-accent-primary/15 transition-colors"
-                  title="Reveal in Folder"
-                >
-                  <FolderOpen size={14} />
-                </button>
-              </>
-            )}
-
-            {item.status !== 'active' && item.status !== 'waiting' && (
-              <button
-                onClick={() => void deleteDownload(item.id, false)}
-                className="p-1.5 rounded-lg bg-background-dark-secondary dark:bg-[#111C32] border border-background-dark-border dark:border-[#1F2E4A] text-text-dark-muted hover:text-red-400 hover:bg-red-500/15 transition-colors"
-                title="Remove from List"
-              >
-                <Trash2 size={14} />
-              </button>
-            )}
-          </div>
-        </div>
-
-        {/* Progress Bar */}
-        <div className="space-y-1">
-          <div className="w-full h-1.5 rounded-full bg-background-dark-secondary dark:bg-[#111C32] overflow-hidden border border-background-dark-border/60 dark:border-[#1F2E4A]">
-            <div
-              className={`h-full rounded-full transition-all duration-300 ${
-                item.status === 'completed'
-                  ? 'bg-accent-secondary'
-                  : item.status === 'failed'
-                  ? 'bg-red-400'
-                  : item.status === 'paused'
-                  ? 'bg-amber-400'
-                  : 'bg-accent-primary'
-              }`}
-              style={{ width: `${progress}%` }}
-            />
-          </div>
-
-          <div className="flex items-center justify-between text-[11px] text-text-dark-muted font-mono">
-            <span>
-              {formatBytes(item.downloadedSizeBytes)}
-              {item.totalSizeBytes > 0
-                ? ` / ${formatBytes(item.totalSizeBytes)}`
-                : item.status === 'active' || item.status === 'paused'
-                ? ' / Unknown size'
-                : ''}
-              {' • '}
-              {item.totalSizeBytes > 0 || item.status === 'completed'
-                ? `${progress.toFixed(1)}%`
-                : '--'}
-            </span>
-            <div className="flex items-center space-x-3">
-              {item.status === 'active' && (
-                <>
-                  <span className="text-accent-primary">{formatSpeed(item.speedBytesPerSec)}</span>
-                  <span>ETA: {formatDuration(item.etaSeconds)}</span>
-                </>
-              )}
-              <span>{item.maxConnections} streams</span>
-            </div>
-          </div>
-        </div>
-      </div>
-    );
-  };
+  const activeAndQueuedCount = downloads.filter(
+    (d) => d.status === 'active' || d.status === 'waiting' || d.status === 'queued'
+  ).length;
+  const attentionCount = downloads.filter(
+    (d) => d.status === 'failed' || d.status === 'paused'
+  ).length;
 
   return (
-    <div className="p-6 space-y-6 max-w-7xl mx-auto">
-      {/* Header Banner */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-2 border-b border-background-dark-border dark:border-[#1F2E4A]">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-text-dark-primary dark:text-[#F3F6FC]">
-            Overview
+    <div className="p-6 lg:px-8 lg:py-6 space-y-6 max-w-7xl mx-auto">
+      {/* Greeting & Primary Action */}
+      <section className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex flex-col gap-0.5">
+          <h1 className="text-[26px] leading-[34px] font-bold tracking-[-0.3px] text-content-primary">
+            DownloadHub Overview
           </h1>
-          <p className="text-xs text-text-dark-muted mt-1">
-            System health, active throughput, and download activity dashboard.
+          <p className="text-sm text-content-muted">
+            Live transfer speeds, storage health, and recent activity.
           </p>
         </div>
 
-        <div className="flex items-center space-x-2.5">
+        <div className="flex flex-wrap items-center gap-3">
           {hasAnyDownloads && (
             <>
-              <button
-                onClick={() => void pauseAll()}
-                className="flex items-center space-x-1.5 px-3 py-2 rounded-lg bg-background-dark-card dark:bg-[#16243A] border border-background-dark-border dark:border-[#1F2E4A] text-xs font-medium text-text-dark-primary dark:text-[#F3F6FC] hover:bg-background-dark-hover transition-colors"
+              <Button
+                variant="secondary"
+                size="md"
+                onClick={() => void runAction(pauseAll())}
                 title="Pause All Active Downloads"
               >
-                <Pause size={13} className="text-amber-400" />
+                <Pause size={16} />
                 <span>Pause All</span>
-              </button>
-              <button
-                onClick={() => void resumeAll()}
-                className="flex items-center space-x-1.5 px-3 py-2 rounded-lg bg-background-dark-card dark:bg-[#16243A] border border-background-dark-border dark:border-[#1F2E4A] text-xs font-medium text-text-dark-primary dark:text-[#F3F6FC] hover:bg-background-dark-hover transition-colors"
+              </Button>
+              <Button
+                variant="secondary"
+                size="md"
+                onClick={() => void runAction(resumeAll())}
                 title="Resume All Paused Downloads"
               >
-                <Play size={13} className="text-accent-secondary" />
+                <Play size={16} />
                 <span>Resume All</span>
-              </button>
+              </Button>
             </>
           )}
-          <button
+          <Button
+            variant="primary"
+            size="md"
             onClick={() => setActiveSection('new-download')}
-            className="flex items-center space-x-2 px-4 py-2 rounded-lg bg-accent-primary text-[#0B1326] font-semibold text-xs shadow-md shadow-accent-primary/25 hover:bg-accent-primary-hover active:scale-98 transition-all"
           >
-            <PlusCircle size={15} className="stroke-[2.5]" />
+            <PlusCircle size={17} />
             <span>New Download</span>
-          </button>
+          </Button>
         </div>
-      </div>
+      </section>
 
-      {/* Primary Metrics Grid */}
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3.5">
-        <div className="p-4 rounded-xl bg-background-dark-card dark:bg-[#16243A] border border-background-dark-border dark:border-[#1F2E4A] flex flex-col justify-between shadow-sm">
-          <div className="flex items-center justify-between text-text-dark-muted">
-            <span className="text-[11px] font-medium">Active</span>
-            <div className="w-6 h-6 rounded-md bg-accent-primary/10 flex items-center justify-center text-accent-primary">
-              <DownloadCloud size={14} />
-            </div>
-          </div>
-          <div className="mt-3">
-            <div className="text-2xl font-bold text-text-dark-primary dark:text-[#F3F6FC] font-mono-numbers">
-              {activeDownloadsCount}
-            </div>
-            <div className="text-[10px] text-accent-primary font-medium mt-0.5">Live tasks</div>
-          </div>
-        </div>
-
-        <div className="p-4 rounded-xl bg-background-dark-card dark:bg-[#16243A] border border-background-dark-border dark:border-[#1F2E4A] flex flex-col justify-between shadow-sm">
-          <div className="flex items-center justify-between text-text-dark-muted">
-            <span className="text-[11px] font-medium">Queued</span>
-            <div className="w-6 h-6 rounded-md bg-blue-500/10 flex items-center justify-center text-blue-400">
-              <Clock size={14} />
-            </div>
-          </div>
-          <div className="mt-3">
-            <div className="text-2xl font-bold text-text-dark-primary dark:text-[#F3F6FC] font-mono-numbers">
-              {queuedDownloadsCount}
-            </div>
-            <div className="text-[10px] text-text-dark-muted font-medium mt-0.5">
-              {queueState.paused ? 'Queue paused' : 'Pending execution'}
-            </div>
-          </div>
-        </div>
-
-        <div className="p-4 rounded-xl bg-background-dark-card dark:bg-[#16243A] border border-background-dark-border dark:border-[#1F2E4A] flex flex-col justify-between shadow-sm">
-          <div className="flex items-center justify-between text-text-dark-muted">
-            <span className="text-[11px] font-medium">Completed</span>
-            <div className="w-6 h-6 rounded-md bg-accent-secondary/15 flex items-center justify-center text-accent-secondary">
-              <CheckCircle2 size={14} />
-            </div>
-          </div>
-          <div className="mt-3">
-            <div className="text-2xl font-bold text-accent-secondary font-mono-numbers">
-              {completedDownloadsCount}
-            </div>
-            <div className="text-[10px] text-accent-secondary/80 font-medium mt-0.5">
-              Successfully finished
-            </div>
-          </div>
-        </div>
-
-        <div className="p-4 rounded-xl bg-background-dark-card dark:bg-[#16243A] border border-background-dark-border dark:border-[#1F2E4A] flex flex-col justify-between shadow-sm">
-          <div className="flex items-center justify-between text-text-dark-muted">
-            <span className="text-[11px] font-medium">Failed</span>
-            <div className="w-6 h-6 rounded-md bg-red-500/10 flex items-center justify-center text-red-400">
-              <AlertCircle size={14} />
-            </div>
-          </div>
-          <div className="mt-3">
-            <div className="text-2xl font-bold text-text-dark-primary dark:text-[#F3F6FC] font-mono-numbers">
-              {failedDownloadsCount}
-            </div>
-            <div className="text-[10px] text-text-dark-muted font-medium mt-0.5">
-              Errors / retries
-            </div>
-          </div>
-        </div>
-
-        <div className="p-4 rounded-xl bg-background-dark-card dark:bg-[#16243A] border border-background-dark-border dark:border-[#1F2E4A] flex flex-col justify-between shadow-sm">
-          <div className="flex items-center justify-between text-text-dark-muted">
-            <span className="text-[11px] font-medium">Total Data</span>
-            <div className="w-6 h-6 rounded-md bg-purple-500/10 flex items-center justify-center text-purple-400">
-              <HardDrive size={14} />
-            </div>
-          </div>
-          <div className="mt-3">
-            <div className="text-lg font-bold text-text-dark-primary dark:text-[#F3F6FC] font-mono-numbers truncate">
-              {formatBytes(totalDownloadedBytes)}
-            </div>
-            <div className="text-[10px] text-text-dark-muted font-medium mt-0.5">
-              Across all tasks
-            </div>
-          </div>
-        </div>
-
-        <div className="p-4 rounded-xl bg-background-dark-card dark:bg-[#16243A] border border-background-dark-border dark:border-[#1F2E4A] flex flex-col justify-between shadow-sm">
-          <div className="flex items-center justify-between text-text-dark-muted">
-            <span className="text-[11px] font-medium">Throughput</span>
-            <div className="w-6 h-6 rounded-md bg-accent-primary/10 flex items-center justify-center text-accent-primary">
-              <ArrowDown size={14} />
-            </div>
-          </div>
-          <div className="mt-3">
-            <div className="text-lg font-bold text-accent-primary font-mono-numbers truncate">
-              {formatSpeed(currentDownloadSpeedBytes)}
-            </div>
-            <div className="text-[10px] text-text-dark-muted font-medium mt-0.5">
-              Live bandwidth
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Engine Status & Disk Storage Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="p-4 rounded-xl bg-background-dark-card dark:bg-[#16243A] border border-background-dark-border dark:border-[#1F2E4A] flex flex-col justify-between">
+      {/* 4 Signature Pastel KPI Cards */}
+      <section
+        aria-label="Download metrics"
+        className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5 items-stretch"
+      >
+        {/* Card 1: Pastel Lime — Live Speed */}
+        <article className="p-5 rounded-[18px] bg-pastel-lime text-pastel-on-lime flex flex-col justify-between gap-4 shadow-card">
           <div className="flex items-center justify-between">
-            <div className="flex items-center space-x-2">
-              <Cpu size={16} className="text-accent-primary" />
-              <h2 className="text-xs font-semibold text-text-dark-primary dark:text-[#F3F6FC]">
-                Engine Diagnostic
-              </h2>
+            <span className="w-9 h-9 rounded-full bg-white/75 dark:bg-surface-card/75 flex items-center justify-center">
+              <Gauge size={18} />
+            </span>
+            <span className="text-xs font-semibold opacity-80">Live</span>
+          </div>
+          <div className="flex items-end justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-[13px] opacity-80">Live Speed</p>
+              <p className="font-mono text-[24px] leading-[30px] font-bold tracking-[-0.4px] tabular-nums truncate">
+                {formatSpeed(currentDownloadSpeedBytes)}
+              </p>
+              <p className="text-xs font-semibold opacity-80 mt-0.5 truncate">
+                Streams: {activeStreamsCount} • ↑ {formatSpeed(currentUploadSpeedBytes)}
+              </p>
             </div>
-            <span
-              className={`flex items-center space-x-1 text-[10px] px-2 py-0.5 rounded-full font-mono border ${
-                engineStatus.connected
-                  ? 'bg-accent-secondary/15 text-accent-secondary border-accent-secondary/30'
-                  : 'bg-amber-500/15 text-amber-400 border-amber-500/30'
-              }`}
-            >
-              <span
-                className={`w-1.5 h-1.5 rounded-full ${
-                  engineStatus.connected ? 'bg-accent-secondary animate-pulse' : 'bg-amber-400'
-                }`}
-              />
-              <span>{engineStatus.connected ? 'Operational' : 'Offline'}</span>
+            <div className="flex items-end gap-1 h-10 shrink-0" aria-hidden="true">
+              {liveEqualizerBars.map((pct, i) => (
+                <span
+                  key={i}
+                  className="w-1.5 rounded-full bg-pastel-on-lime transition-all duration-300"
+                  style={{ height: `${pct}%`, opacity: i === 3 ? 1 : 0.35 + i * 0.15 }}
+                />
+              ))}
+            </div>
+          </div>
+        </article>
+
+        {/* Card 2: Pastel Aqua — Active Tasks */}
+        <article className="p-5 rounded-[18px] bg-pastel-aqua text-pastel-on-aqua flex flex-col justify-between gap-4 shadow-card">
+          <div className="flex items-center justify-between">
+            <span className="w-9 h-9 rounded-full bg-white/75 dark:bg-surface-card/75 flex items-center justify-center">
+              <DownloadCloud size={18} />
+            </span>
+            <span className="text-xs font-semibold opacity-80">Queue</span>
+          </div>
+          <div className="flex items-end justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-[13px] opacity-80">Active Tasks</p>
+              <p className="font-mono text-[24px] leading-[30px] font-bold tracking-[-0.4px] tabular-nums">
+                {activeDownloadsCount} Running
+              </p>
+              <p className="text-xs font-semibold opacity-80 mt-0.5">
+                {queuedDownloadsCount} queued • {activeDownloadsCount} / {maxConcurrentDownloads} slots
+              </p>
+            </div>
+            <div className="flex items-end gap-1 h-10 shrink-0" aria-hidden="true">
+              <span className="w-1.5 h-4 rounded-full bg-pastel-on-aqua/30" />
+              <span className="w-1.5 h-8 rounded-full bg-pastel-on-aqua" />
+              <span className="w-1.5 h-6 rounded-full bg-pastel-on-aqua/55" />
+              <span className="w-1.5 h-3.5 rounded-full bg-pastel-on-aqua/25" />
+            </div>
+          </div>
+        </article>
+
+        {/* Card 3: Pastel Rose — Failed Tasks */}
+        <article className="p-5 rounded-[18px] bg-pastel-rose text-pastel-on-rose flex flex-col justify-between gap-4 shadow-card">
+          <div className="flex items-center justify-between">
+            <span className="w-9 h-9 rounded-full bg-white/75 dark:bg-surface-card/75 flex items-center justify-center">
+              <AlertCircle size={18} />
+            </span>
+            <span className="text-xs font-semibold opacity-80">Retry</span>
+          </div>
+          <div className="flex items-end justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-[13px] opacity-80">Failed Tasks</p>
+              <p className="font-mono text-[24px] leading-[30px] font-bold tracking-[-0.4px] tabular-nums">
+                {failedDownloadsCount} {failedDownloadsCount === 1 ? 'Task' : 'Tasks'}
+              </p>
+              <p className="text-xs font-semibold opacity-80 mt-0.5 truncate">
+                {latestFailedMessage ? latestFailedMessage : 'All transfers healthy'}
+              </p>
+            </div>
+            <div className="flex items-end gap-1 h-10 shrink-0" aria-hidden="true">
+              <span className="w-1.5 h-7 rounded-full bg-pastel-on-rose/35" />
+              <span className="w-1.5 h-5 rounded-full bg-pastel-on-rose/25" />
+              <span className="w-1.5 h-9 rounded-full bg-pastel-on-rose" />
+              <span className="w-1.5 h-3 rounded-full bg-pastel-on-rose/20" />
+            </div>
+          </div>
+        </article>
+
+        {/* Card 4: Pastel Lavender — Completed */}
+        <article className="p-5 rounded-[18px] bg-pastel-lavender text-pastel-on-lavender flex flex-col justify-between gap-4 shadow-card">
+          <div className="flex items-center justify-between">
+            <span className="w-9 h-9 rounded-full bg-white/75 dark:bg-surface-card/75 flex items-center justify-center">
+              <CheckCircle2 size={18} />
+            </span>
+            <span className="text-xs font-semibold opacity-80">Library</span>
+          </div>
+          <div className="flex items-end justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-[13px] opacity-80">Completed</p>
+              <p className="font-mono text-[24px] leading-[30px] font-bold tracking-[-0.4px] tabular-nums">
+                {completedDownloadsCount} {completedDownloadsCount === 1 ? 'File' : 'Files'}
+              </p>
+              <p className="text-xs font-semibold opacity-80 mt-0.5">
+                {formatBytes(totalDownloadedBytes)} saved
+              </p>
+            </div>
+            <div className="flex items-end gap-1 h-10 shrink-0" aria-hidden="true">
+              <span className="w-1.5 h-5 rounded-full bg-pastel-on-lavender/35" />
+              <span className="w-1.5 h-7 rounded-full bg-pastel-on-lavender/60" />
+              <span className="w-1.5 h-4 rounded-full bg-pastel-on-lavender/30" />
+              <span className="w-1.5 h-10 rounded-full bg-pastel-on-lavender" />
+            </div>
+          </div>
+        </article>
+      </section>
+
+      {/* Middle Analytics Row: Storage Split Donut + Bandwidth Overview Pill Bars */}
+      <section
+        aria-label="Storage and bandwidth overview"
+        className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch"
+      >
+        {/* Left: Storage Split Donut Card (4 cols) */}
+        <Card className="lg:col-span-4 p-6 flex flex-col justify-between gap-5">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-lg font-bold tracking-[-0.15px] text-content-primary">
+              Storage Split
+            </h2>
+            <span className="font-mono text-[13px] font-medium text-content-muted">
+              {formatBytes(storageInfo.totalSpaceBytes)}
             </span>
           </div>
 
-          <div className="mt-4 space-y-2 text-xs">
-            <div className="flex justify-between text-text-dark-muted">
-              <span>Backend Core:</span>
-              <span className="font-mono text-text-dark-primary dark:text-[#F3F6FC]">
-                {engineStatus.version}
-              </span>
-            </div>
-            <div className="flex justify-between text-text-dark-muted">
-              <span>Concurrent Limit:</span>
-              <span className="font-mono text-text-dark-primary dark:text-[#F3F6FC]">
-                {maxConcurrentDownloads} Tasks
-              </span>
-            </div>
-            <div className="flex justify-between text-text-dark-muted">
-              <span>Upload Bandwidth:</span>
-              <span className="font-mono text-accent-secondary">
-                {formatSpeed(currentUploadSpeedBytes)}
-              </span>
-            </div>
-            {!engineStatus.connected && engineStatus.lastError && (
-              <p className="text-[11px] text-amber-400 pt-1 leading-snug">
-                {engineStatus.lastError}
-              </p>
-            )}
-          </div>
-        </div>
-
-        <div className="p-4 rounded-xl bg-background-dark-card dark:bg-[#16243A] border border-background-dark-border dark:border-[#1F2E4A] flex flex-col justify-between md:col-span-2">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center space-x-2">
-              <HardDrive size={16} className="text-accent-secondary" />
-              <h2 className="text-xs font-semibold text-text-dark-primary dark:text-[#F3F6FC]">
-                Storage Availability
-              </h2>
-            </div>
-            <div className="flex items-center space-x-1.5 text-xs text-text-dark-muted">
-              <FolderOpen size={13} />
-              <span className="font-mono text-[11px] truncate max-w-xs">
-                {storageInfo.downloadDir}
-              </span>
-            </div>
-          </div>
-
-          <div className="mt-4 space-y-2">
-            <div className="flex justify-between text-xs">
-              <span className="text-text-dark-muted">
-                Free:{' '}
-                <strong className="text-text-dark-primary dark:text-[#F3F6FC] font-mono">
-                  {formatBytes(storageInfo.freeSpaceBytes)}
-                </strong>
-              </span>
-              <span className="text-text-dark-muted">
-                Total:{' '}
-                <strong className="text-text-dark-primary dark:text-[#F3F6FC] font-mono">
-                  {formatBytes(storageInfo.totalSpaceBytes)}
-                </strong>
-              </span>
-            </div>
-
-            <div className="w-full h-2 rounded-full bg-background-dark-secondary dark:bg-[#111C32] overflow-hidden border border-background-dark-border dark:border-[#1F2E4A]">
-              <div
-                className="h-full bg-gradient-to-r from-accent-primary to-accent-secondary rounded-full transition-all duration-500"
-                style={{ width: `${storageUsedPercent}%` }}
+          <div className="relative flex items-center justify-center py-1">
+            <svg
+              viewBox="0 0 120 120"
+              className="w-40 h-40 -rotate-90"
+              aria-label="Storage breakdown donut chart"
+            >
+              <circle
+                cx="60"
+                cy="60"
+                r="46"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="14"
+                className="text-surface-hover"
               />
+              {storageSplit.arcs.map((arc) => (
+                <circle
+                  key={arc.label}
+                  cx="60"
+                  cy="60"
+                  r="46"
+                  fill="none"
+                  stroke="currentColor"
+                  className={arc.colorClass}
+                  strokeWidth="14"
+                  strokeDasharray={arc.dashArray}
+                  strokeDashoffset={arc.dashOffset}
+                  strokeLinecap="butt"
+                />
+              ))}
+            </svg>
+            <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
+              <span className="text-xs text-content-muted">Received</span>
+              <span className="font-mono text-lg font-bold text-content-primary tabular-nums">
+                {formatBytes(storageSplit.total)}
+              </span>
             </div>
           </div>
-        </div>
-      </div>
 
-      {/* Main Download Activity Area */}
-      <div className="rounded-xl bg-background-dark-card dark:bg-[#16243A] border border-background-dark-border dark:border-[#1F2E4A] overflow-hidden shadow-sm">
-        <div className="px-5 py-4 border-b border-background-dark-border dark:border-[#1F2E4A] flex items-center justify-between">
-          <div className="flex items-center space-x-2">
-            <DownloadCloud size={16} className="text-accent-primary" />
-            <h2 className="text-sm font-semibold text-text-dark-primary dark:text-[#F3F6FC]">
-              Download Tasks
-            </h2>
+          <div className="space-y-2.5">
+            <p className="text-xs text-content-muted text-center">Received bytes in download records</p>
+            <p className="text-xs text-content-muted text-center">Disk free: {formatBytes(storageInfo.freeSpaceBytes)}</p>
+            <div className="flex flex-wrap items-center justify-center gap-4 text-xs text-content-muted">
+              {storageSplit.legend.map((item) => (
+                <span key={item.label} className="inline-flex items-center gap-1.5">
+                  <span className={`w-2.5 h-2.5 rounded-full ${item.dotClass}`} />
+                  <span>{item.label} · {formatBytes(item.bytes)}</span>
+                </span>
+              ))}
+            </div>
+            <div
+              className="flex items-center justify-center gap-1.5 text-[11px] text-content-muted font-mono truncate"
+              title={storageInfo.downloadDir}
+            >
+              <FolderOpen size={12} className="shrink-0" />
+              <span className="truncate">{storageInfo.downloadDir}</span>
+            </div>
           </div>
-          <div className="flex items-center space-x-3">
+        </Card>
+
+        {/* Right: Total Bandwidth Overview Pill Bars (8 cols) */}
+        <Card className="lg:col-span-8 p-6 flex flex-col justify-between gap-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-bold tracking-[-0.15px] text-content-primary">
+                Total Bandwidth Overview
+              </h2>
+              <p className="text-[13px] text-content-muted">
+                Completed file volume • Profile:{' '}
+                <span className="font-semibold text-content-primary">
+                  {activeProfile?.name || 'Unlimited'}
+                </span>
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              {nextSchedule && (
+                <button
+                  type="button"
+                  onClick={() => setActiveSection('scheduler')}
+                  className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-secondary border border-surface-border text-[11px] font-medium text-content-primary hover:bg-surface-hover transition-colors"
+                >
+                  <CalendarClock size={12} />
+                  <span className="truncate max-w-[140px]">Next: {nextSchedule.name}</span>
+                </button>
+              )}
+              <span className="px-3.5 py-1.5 rounded-full bg-accent-primary text-accent-primary-contrast font-mono text-xs font-semibold tabular-nums">
+                Peak: {formatSpeed(peakSpeed)}
+              </span>
+            </div>
+          </div>
+
+          <div className="flex gap-2" aria-label="Bandwidth history period">
+            <Button size="xs" variant={historyView === 'week' ? 'primary' : 'ghost'} aria-pressed={historyView === 'week'} onClick={() => setHistoryView('week')}>7 days</Button>
+            <Button size="xs" variant={historyView === 'live' ? 'primary' : 'ghost'} aria-pressed={historyView === 'live'} onClick={() => setHistoryView('live')}>Live session</Button>
+          </div>
+          {historyView === 'live' ? (
+            <div className="h-44 flex flex-col justify-end gap-3">
+              {speedHistory.length < 2 ? (
+                <p className="text-sm text-content-muted text-center my-auto">Collecting live bandwidth samples...</p>
+              ) : (
+                <svg viewBox="0 0 600 130" preserveAspectRatio="none" className="w-full h-32 text-accent-primary" role="img" aria-label="Live session download speed history">
+                  <line x1="0" y1="120" x2="600" y2="120" stroke="currentColor" opacity="0.15" />
+                  <polyline points={livePoints} fill="none" stroke="currentColor" strokeWidth="2.5" vectorEffect="non-scaling-stroke" />
+                </svg>
+              )}
+              <div className="flex justify-between text-xs text-content-muted"><span>Recent session samples</span><span>↓ {formatSpeed(currentDownloadSpeedBytes)}</span></div>
+            </div>
+          ) : <div
+            className="grid grid-cols-7 gap-3 items-end h-44 pt-3"
+            aria-label="7-day downloaded volume chart"
+            title="Received bytes in completed files, grouped by completion date. Not daily network traffic."
+          >
+            {weeklyBars.map((day, idx) => (
+              <div
+                key={`${day.label}-${idx}`}
+                className="flex flex-col items-center gap-2 h-full justify-end"
+                title={`${day.label}: ${formatBytes(day.bytes)}`}
+              >
+                <div className="w-full max-w-[38px] h-full rounded-full bg-surface-secondary flex items-end p-1">
+                  <div
+                    className={`w-full rounded-full transition-all duration-300 ${BAR_COLORS[idx]}`}
+                    style={{ height: `${day.heightPercent}%` }}
+                  />
+                </div>
+                <span
+                  className={`text-xs ${
+                    day.isToday
+                      ? 'font-semibold text-content-primary'
+                      : 'font-medium text-content-muted'
+                  }`}
+                >
+                  {day.label}
+                </span>
+              </div>
+            ))}
+          </div>}
+        </Card>
+      </section>
+
+      {/* Recent Download Tasks */}
+      <Card className="p-6 flex flex-col gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-lg font-bold tracking-[-0.15px] text-content-primary">
+            Recent Download Tasks
+          </h2>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {hasAnyDownloads && (
+              <div className="flex items-center gap-1.5">
+                {(
+                  [
+                    { id: 'all', label: `All (${downloads.length})` },
+                    { id: 'active', label: `Active (${activeAndQueuedCount})` },
+                    { id: 'completed', label: `Done (${completedDownloadsCount})` },
+                    { id: 'attention', label: `Attention (${attentionCount})` },
+                  ] as const
+                ).map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setActivityFilter(tab.id)}
+                    className={`px-3.5 py-1 rounded-full text-xs font-semibold transition-colors ${
+                      activityFilter === tab.id
+                        ? 'bg-accent-primary text-accent-primary-contrast'
+                        : 'bg-surface-secondary text-content-muted hover:text-content-primary hover:bg-surface-hover'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+            )}
+
             {queuedDownloadsCount > 0 && (
-              <button
-                onClick={() => void (queueState.paused ? resumeQueue() : pauseQueue())}
-                className="text-xs px-2.5 py-1 rounded-md bg-background-dark-secondary dark:bg-[#111C32] border border-background-dark-border dark:border-[#1F2E4A] text-text-dark-primary dark:text-[#F3F6FC] hover:border-accent-primary/50 transition-colors"
+              <Button
+                variant="secondary"
+                size="xs"
+                onClick={() => void runAction(queueState.paused ? resumeQueue() : pauseQueue())}
               >
                 {queueState.paused ? 'Resume Queue' : 'Pause Queue'}
-              </button>
+              </Button>
             )}
+
             <button
+              type="button"
               onClick={() => setActiveSection('library')}
-              className="text-xs text-accent-primary hover:underline flex items-center space-x-1"
+              className="text-xs text-brand-teal dark:text-accent-primary hover:underline flex items-center space-x-1 font-semibold ml-1"
             >
               <span>View Library</span>
               <ExternalLink size={12} />
@@ -602,38 +549,69 @@ export const DashboardPage: React.FC = () => {
           </div>
         </div>
 
-        {!hasAnyDownloads ? (
-          <div className="py-14 px-4 text-center max-w-md mx-auto space-y-3">
-            <div className="w-12 h-12 rounded-2xl bg-accent-primary/10 border border-accent-primary/20 flex items-center justify-center mx-auto text-accent-primary">
-              <Sparkles size={24} />
-            </div>
-            <h3 className="text-base font-semibold text-text-dark-primary dark:text-[#F3F6FC]">
-              Ready for your first download
-            </h3>
-            <p className="text-xs text-text-dark-muted leading-relaxed">
-              Paste any HTTP/HTTPS URL, direct file link, or authorized media stream to download with multi-connection acceleration.
-            </p>
-            <div className="pt-2 flex justify-center space-x-3">
-              <button
-                onClick={() => setActiveSection('new-download')}
-                className="px-4 py-2 rounded-lg bg-accent-primary text-[#0B1326] font-semibold text-xs shadow-md shadow-accent-primary/20 hover:bg-accent-primary-hover transition-colors"
-              >
-                Add Download
-              </button>
-              <button
-                onClick={() => setActiveSection('supported-sites')}
-                className="px-4 py-2 rounded-lg bg-background-dark-secondary dark:bg-[#111C32] border border-background-dark-border dark:border-[#1F2E4A] text-text-dark-primary dark:text-[#F3F6FC] font-medium text-xs hover:bg-background-dark-hover transition-colors"
-              >
-                Explore Supported Sites
-              </button>
-            </div>
-          </div>
+        {!initialized && isLoading && downloads.length === 0 ? (
+          <LoadingState label="Synchronizing with aria2 engine and SQLite database..." />
+        ) : !hasAnyDownloads ? (
+          <EmptyState
+            icon={<Sparkles size={24} />}
+            title="Ready for your first download"
+            description="Paste any HTTP/HTTPS URL, direct file link, or authorized media stream to download with multi-connection acceleration."
+            actions={
+              <>
+                <Button variant="primary" size="md" onClick={() => setActiveSection('new-download')}>
+                  Add Download
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="md"
+                  onClick={() => setActiveSection('supported-sites')}
+                >
+                  Explore Supported Sites
+                </Button>
+              </>
+            }
+          />
+        ) : filteredActivity.length === 0 ? (
+          <EmptyState
+            icon={<DownloadCloud size={22} />}
+            title="No downloads in this filter"
+            description="Switch filter pills or view the full Library to manage all records."
+            actions={
+              <Button variant="secondary" size="sm" onClick={() => setActivityFilter('all')}>
+                Show All Tasks
+              </Button>
+            }
+          />
         ) : (
-          <div className="divide-y divide-background-dark-border dark:divide-[#1F2E4A]">
-            {downloads.slice(0, 30).map(renderTaskRow)}
+          <div className="flex flex-col divide-y divide-surface-border">
+            {filteredActivity.slice(0, 30).map((item) => {
+              const queueIdx =
+                item.status === 'queued'
+                  ? queuedDownloads.findIndex((q) => q.id === item.id)
+                  : -1;
+              return (
+                <DownloadItemCard
+                  key={item.id}
+                  item={item}
+                  variant="row"
+                  showProgress
+                  showUrl
+                  queueIndex={queueIdx}
+                  queueTotal={queuedDownloads.length}
+                  onMoveQueue={handleMoveQueuedItem}
+                  onPause={(id) => void runAction(pauseDownload(id))}
+                  onResume={(id) => void runAction(resumeDownload(id))}
+                  onCancel={(id) => void runAction(cancelDownload(id))}
+                  onRetry={(id) => void runAction(retryDownload(id))}
+                  onOpenFile={(id) => void runAction(openFile(id))}
+                  onRevealInFolder={(id) => void runAction(revealInFolder(id))}
+                  onDelete={(id, delFile) => void runAction(deleteDownload(id, delFile))}
+                />
+              );
+            })}
           </div>
         )}
-      </div>
+      </Card>
     </div>
   );
 };

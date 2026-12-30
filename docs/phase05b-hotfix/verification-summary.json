@@ -1,0 +1,26 @@
+{
+  "fullSuite": {
+    "files": 22,
+    "tests": 152,
+    "baselineTestsRetained": 142,
+    "passed": true
+  },
+  "newRegressions": 10,
+  "runtimeAssertions": 37,
+  "epipeBefore": 7,
+  "epipeAfter": 0,
+  "actualLifecycleCases": 20,
+  "packagedSmokeScenarios": 6,
+  "forcedActualCleanups": 0,
+  "remainingOwnedProcesses": [],
+  "unexpectedMainDialogs": 0,
+  "typecheck": true,
+  "productionBuild": true,
+  "checksums": true,
+  "freshLinuxPackaging": true,
+  "packageVerification": true,
+  "windowsExecuted": false,
+  "publicReleaseCertified": false,
+  "gitDiffCheck": true,
+  "sourceAndArtifactHashesVerified": true
+}

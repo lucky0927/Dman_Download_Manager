@@ -13,3 +13,31 @@ release/
 # Temporary files
 .DS_Store
 Thumbs.db
+
+# Local profiles, database sidecars and credentials (fixtures must use temp dirs)
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite3-wal
+*.sqlite3-shm
+.env
+.env.*
+!.env.example
+!.env.sample
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Local recovery material; durable session snapshots live outside this repository
+/DownloadHub-recovery/
+/recovery/
+/*.tar
+/*.tar.gz
+/*.tgz
+/*.zip
+/*.7z

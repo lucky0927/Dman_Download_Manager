@@ -1,0 +1,266 @@
+{
+  "baseline": false,
+  "appPid": 57744,
+  "exit": {
+    "code": 0,
+    "signal": null
+  },
+  "uncaughtEpipeCount": 0,
+  "records": [
+    {
+      "pid": 57744,
+      "event": "started"
+    },
+    {
+      "pid": 57744,
+      "event": "window-ready"
+    },
+    {
+      "pid": 57744,
+      "event": "console.error",
+      "values": [
+        "(node:57744) Warning: Isolated warning retained after output closes\n(Use `electron --trace-warnings ...` to show where the warning was created)"
+      ]
+    },
+    {
+      "pid": 57744,
+      "event": "warning",
+      "message": "Isolated warning retained after output closes"
+    },
+    {
+      "pid": 57744,
+      "event": "console.error",
+      "values": [
+        "Error occurred in handler for 'settings:get':",
+        {
+          "message": "Injected isolated settings read failure",
+          "stack": "Error: Injected isolated settings read failure\n    at Database.prepare (/home/ravana/Projects/Dman/tests/fixtures/epipe-main.cjs:24:68)\n    at qt.getSettings (/tmp/downloadhub-hotfix-installers-txluqdbq/appimage/squashfs-root/resources/app.asar/dist-electron/main/index.js:263:236)\n    at /tmp/downloadhub-hotfix-installers-txluqdbq/appimage/squashfs-root/resources/app.asar/dist-electron/main/index.js:347:26448\n    at Ci (/tmp/downloadhub-hotfix-installers-txluqdbq/appimage/squashfs-root/resources/app.asar/dist-electron/main/index.js:346:91509)\n    at Object.G [as loadSettings] (/tmp/downloadhub-hotfix-installers-txluqdbq/appimage/squashfs-root/resources/app.asar/dist-electron/main/index.js:347:26436)\n    at /tmp/downloadhub-hotfix-installers-txluqdbq/appimage/squashfs-root/resources/app.asar/dist-electron/main/index.js:347:17734\n    at /tmp/downloadhub-hotfix-installers-txluqdbq/appimage/squashfs-root/resources/app.asar/dist-electron/main/index.js:347:16720"
+        }
+      ]
+    },
+    {
+      "pid": 57744,
+      "event": "console.error",
+      "values": [
+        "Error occurred in handler for 'system:getStorageInfo':",
+        {
+          "message": "Injected isolated settings read failure",
+          "stack": "Error: Injected isolated settings read failure\n    at Database.prepare (/home/ravana/Projects/Dman/tests/fixtures/epipe-main.cjs:24:68)\n    at qt.getSettings (/tmp/downloadhub-hotfix-installers-txluqdbq/appimage/squashfs-root/resources/app.asar/dist-electron/main/index.js:263:236)\n    at /tmp/downloadhub-hotfix-installers-txluqdbq/appimage/squashfs-root/resources/app.asar/dist-electron/main/index.js:347:26448\n    at Ci (/tmp/downloadhub-hotfix-installers-txluqdbq/appimage/squashfs-root/resources/app.asar/dist-electron/main/index.js:346:91509)\n    at Object.G [as loadSettings] (/tmp/downloadhub-hotfix-installers-txluqdbq/appimage/squashfs-root/resources/app.asar/dist-electron/main/index.js:347:26436)\n    at /tmp/downloadhub-hotfix-installers-txluqdbq/appimage/squashfs-root/resources/app.asar/dist-electron/main/index.js:347:17424\n    at /tmp/downloadhub-hotfix-installers-txluqdbq/appimage/squashfs-root/resources/app.asar/dist-electron/main/index.js:347:16720"
+        }
+      ]
+    },
+    {
+      "pid": 57744,
+      "event": "console.error",
+      "values": [
+        "Error occurred in handler for 'settings:get':",
+        {
+          "message": "Injected isolated settings read failure",
+          "stack": "Error: Injected isolated settings read failure\n    at Database.prepare (/home/ravana/Projects/Dman/tests/fixtures/epipe-main.cjs:24:68)\n    at qt.getSettings (/tmp/downloadhub-hotfix-installers-txluqdbq/appimage/squashfs-root/resources/app.asar/dist-electron/main/index.js:263:236)\n    at /tmp/downloadhub-hotfix-installers-txluqdbq/appimage/squashfs-root/resources/app.asar/dist-electron/main/index.js:347:26448\n    at Ci (/tmp/downloadhub-hotfix-installers-txluqdbq/appimage/squashfs-root/resources/app.asar/dist-electron/main/index.js:346:91509)\n    at Object.G [as loadSettings] (/tmp/downloadhub-hotfix-installers-txluqdbq/appimage/squashfs-root/resources/app.asar/dist-electron/main/index.js:347:26436)\n    at /tmp/downloadhub-hotfix-installers-txluqdbq/appimage/squashfs-root/resources/app.asar/dist-electron/main/index.js:347:17734\n    at /tmp/downloadhub-hotfix-installers-txluqdbq/appimage/squashfs-root/resources/app.asar/dist-electron/main/index.js:347:16720"
+        }
+      ]
+    },
+    {
+      "pid": 57744,
+      "event": "console.error",
+      "values": [
+        "Error occurred in handler for 'queue:getState':",
+        {
+          "message": "Injected isolated settings read failure",
+          "stack": "Error: Injected isolated settings read failure\n    at Database.prepare (/home/ravana/Projects/Dman/tests/fixtures/epipe-main.cjs:24:68)\n    at qt.getSettings (/tmp/downloadhub-hotfix-installers-txluqdbq/appimage/squashfs-root/resources/app.asar/dist-electron/main/index.js:263:236)\n    at /tmp/downloadhub-hotfix-installers-txluqdbq/appimage/squashfs-root/resources/app.asar/dist-electron/main/index.js:347:26448\n    at Ci (/tmp/downloadhub-hotfix-installers-txluqdbq/appimage/squashfs-root/resources/app.asar/dist-electron/main/index.js:346:91509)\n    at li.G [as getSettings] (/tmp/downloadhub-hotfix-installers-txluqdbq/appimage/squashfs-root/resources/app.asar/dist-electron/main/index.js:347:26436)\n    at oi.getMaxConcurrent (/tmp/downloadhub-hotfix-installers-txluqdbq/appimage/squashfs-root/resources/app.asar/dist-electron/main/index.js:346:41696)\n    at oi.getQueueState (/tmp/downloadhub-hotfix-installers-txluqdbq/appimage/squashfs-root/resources/app.asar/dist-electron/main/index.js:346:33494)\n    at li.getQueueState (/tmp/downloadhub-hotfix-installers-txluqdbq/appimage/squashfs-root/resources/app.asar/dist-electron/main/index.js:346:54789)\n    at /tmp/downloadhub-hotfix-installers-txluqdbq/appimage/squashfs-root/resources/app.asar/dist-electron/main/index.js:347:21090\n    at /tmp/downloadhub-hotfix-installers-txluqdbq/appimage/squashfs-root/resources/app.asar/dist-electron/main/index.js:347:16720"
+        }
+      ]
+    },
+    {
+      "pid": 57744,
+      "event": "console.error",
+      "values": [
+        "Error occurred in handler for 'bandwidth:list':",
+        {
+          "message": "Injected isolated settings read failure",
+          "stack": "Error: Injected isolated settings read failure\n    at Database.prepare (/home/ravana/Projects/Dman/tests/fixtures/epipe-main.cjs:24:68)\n    at qt.getSettings (/tmp/downloadhub-hotfix-installers-txluqdbq/appimage/squashfs-root/resources/app.asar/dist-electron/main/index.js:263:236)\n    at /tmp/downloadhub-hotfix-installers-txluqdbq/appimage/squashfs-root/resources/app.asar/dist-electron/main/index.js:347:26448\n    at Ci (/tmp/downloadhub-hotfix-installers-txluqdbq/appimage/squashfs-root/resources/app.asar/dist-electron/main/index.js:346:91509)\n    at Object.G [as getSettings] (/tmp/downloadhub-hotfix-installers-txluqdbq/appimage/squashfs-root/resources/app.asar/dist-electron/main/index.js:347:26436)\n    at Li.getSnapshot (/tmp/downloadhub-hotfix-installers-txluqdbq/appimage/squashfs-root/resources/app.asar/dist-electron/main/index.js:346:85085)\n    at /tmp/downloadhub-hotfix-installers-txluqdbq/appimage/squashfs-root/resources/app.asar/dist-electron/main/index.js:347:24525\n    at /tmp/downloadhub-hotfix-installers-txluqdbq/appimage/squashfs-root/resources/app.asar/dist-electron/main/index.js:347:16720"
+        }
+      ]
+    },
+    {
+      "pid": 57744,
+      "event": "console.error",
+      "values": [
+        "Error occurred in handler for 'tray:getStatus':",
+        {
+          "message": "Injected isolated settings read failure",
+          "stack": "Error: Injected isolated settings read failure\n    at Database.prepare (/home/ravana/Projects/Dman/tests/fixtures/epipe-main.cjs:24:68)\n    at qt.getSettings (/tmp/downloadhub-hotfix-installers-txluqdbq/appimage/squashfs-root/resources/app.asar/dist-electron/main/index.js:263:236)\n    at /tmp/downloadhub-hotfix-installers-txluqdbq/appimage/squashfs-root/resources/app.asar/dist-electron/main/index.js:347:26448\n    at Ci (/tmp/downloadhub-hotfix-installers-txluqdbq/appimage/squashfs-root/resources/app.asar/dist-electron/main/index.js:346:91509)\n    at Object.G [as loadSettings] (/tmp/downloadhub-hotfix-installers-txluqdbq/appimage/squashfs-root/resources/app.asar/dist-electron/main/index.js:347:26436)\n    at /tmp/downloadhub-hotfix-installers-txluqdbq/appimage/squashfs-root/resources/app.asar/dist-electron/main/index.js:347:24848\n    at /tmp/downloadhub-hotfix-installers-txluqdbq/appimage/squashfs-root/resources/app.asar/dist-electron/main/index.js:347:16720"
+        }
+      ]
+    },
+    {
+      "pid": 57744,
+      "event": "settings-result",
+      "accepted": false,
+      "message": "Error invoking remote method 'settings:get': Error: Injected isolated settings read failure"
+    },
+    {
+      "event": "diagnostic-log",
+      "entries": [
+        {
+          "time": "2026-12-28T04:37:01.326Z",
+          "pid": 57744,
+          "event": "startup",
+          "parentPid": 57725,
+          "versions": {
+            "node": "24.24.0",
+            "acorn": "8.19.0",
+            "ada": "4.0.0",
+            "amaro": "1.1.11",
+            "ares": "1.34.9",
+            "brotli": "1.2.0",
+            "cldr": "48.0",
+            "icu": "78.2",
+            "llhttp": "9.5.0",
+            "merve": "1.2.2",
+            "modules": "150",
+            "napi": "10",
+            "nbytes": "0.1.5",
+            "ncrypto": "0.0.1",
+            "nghttp2": "1.71.0",
+            "nghttp3": "",
+            "ngtcp2": "",
+            "openssl": "0.0.0",
+            "simdjson": "5.3.0",
+            "simdutf": "7.7.0",
+            "sqlite": "3.54.1",
+            "tz": "2026e",
+            "undici": "7.30.4",
+            "unicode": "17.0",
+            "uv": "1.52.1",
+            "uvwasi": "0.0.23",
+            "v8": "15.6.75.113-electron.c7ba4130c1049e77",
+            "zlib": "1.3.2.1-motley",
+            "zstd": "1.6.0",
+            "electron": "45.8.2",
+            "chrome": "156.0.8078.159"
+          }
+        },
+        {
+          "time": "2026-12-28T04:37:01.705Z",
+          "pid": 57744,
+          "event": "ready",
+          "aria2Pid": 57824,
+          "aria2Connected": true
+        },
+        {
+          "time": "2026-12-28T04:37:02.131Z",
+          "pid": 57744,
+          "event": "warning",
+          "message": "Isolated warning retained after output closes",
+          "stack": "Warning: Isolated warning retained after output closes\n    at Timeout.<anonymous> (/home/ravana/Projects/Dman/tests/fixtures/epipe-main.cjs:34:13)\n    at listOnTimeout (node:internal/timers:685:17)\n    at process.processTimers (node:internal/timers:618:7)"
+        },
+        {
+          "time": "2026-12-28T04:37:02.131Z",
+          "pid": 57744,
+          "event": "output-error",
+          "stream": "stdout",
+          "code": "EPIPE",
+          "message": "write EPIPE"
+        },
+        {
+          "time": "2026-12-28T04:37:02.131Z",
+          "pid": 57744,
+          "event": "output-error",
+          "stream": "stderr",
+          "code": "EPIPE",
+          "message": "write EPIPE"
+        },
+        {
+          "time": "2026-12-28T04:37:02.309Z",
+          "pid": 57744,
+          "event": "error",
+          "message": "Failed to load settings from SQLite: Error: Injected isolated settings read failure\n    at Database.prepare (/home/ravana/Projects/Dman/tests/fixtures/epipe-main.cjs:24:68)\n    at qt.getSettings (/tmp/downloadhub-hotfix-installers-txluqdbq/appimage/squashfs-root/resources/app.asar/dist-electron/main/index.js:263:236)\n    at /tmp/downloadhub-hotfix-installers-txluqdbq/appimage/squashfs-root/resources/app.asar/dist-electron/main/index.js:347:26448\n    at Ci (/tmp/downloadhub-hotfix-installers-txluqdbq/appimage/squashfs-root/resources/app.asar/dist-electron/main/index.js:346:91509)\n    at Object.G [as loadSettings] (/tmp/downloadhub-hotfix-installers-txluqdbq/appimage/squashfs-root/resources/app.asar/dist-electron/main/index.js:347:26436)\n    at /tmp/downloadhub-hotfix-installers-txluqdbq/appimage/squashfs-root/resources/app.asar/dist-electron/main/index.js:347:17734\n    at /tmp/downloadhub-hotfix-installers-txluqdbq/appimage/squashfs-root/resources/app.asar/dist-electron/main/index.js:347:16720"
+        },
+        {
+          "time": "2026-12-28T04:37:02.313Z",
+          "pid": 57744,
+          "event": "error",
+          "message": "Failed to load settings from SQLite: Error: Injected isolated settings read failure\n    at Database.prepare (/home/ravana/Projects/Dman/tests/fixtures/epipe-main.cjs:24:68)\n    at qt.getSettings (/tmp/downloadhub-hotfix-installers-txluqdbq/appimage/squashfs-root/resources/app.asar/dist-electron/main/index.js:263:236)\n    at /tmp/downloadhub-hotfix-installers-txluqdbq/appimage/squashfs-root/resources/app.asar/dist-electron/main/index.js:347:26448\n    at Ci (/tmp/downloadhub-hotfix-installers-txluqdbq/appimage/squashfs-root/resources/app.asar/dist-electron/main/index.js:346:91509)\n    at Object.G [as loadSettings] (/tmp/downloadhub-hotfix-installers-txluqdbq/appimage/squashfs-root/resources/app.asar/dist-electron/main/index.js:347:26436)\n    at /tmp/downloadhub-hotfix-installers-txluqdbq/appimage/squashfs-root/resources/app.asar/dist-electron/main/index.js:347:17424\n    at /tmp/downloadhub-hotfix-installers-txluqdbq/appimage/squashfs-root/resources/app.asar/dist-electron/main/index.js:347:16720"
+        },
+        {
+          "time": "2026-12-28T04:37:02.314Z",
+          "pid": 57744,
+          "event": "error",
+          "message": "Failed to load settings from SQLite: Error: Injected isolated settings read failure\n    at Database.prepare (/home/ravana/Projects/Dman/tests/fixtures/epipe-main.cjs:24:68)\n    at qt.getSettings (/tmp/downloadhub-hotfix-installers-txluqdbq/appimage/squashfs-root/resources/app.asar/dist-electron/main/index.js:263:236)\n    at /tmp/downloadhub-hotfix-installers-txluqdbq/appimage/squashfs-root/resources/app.asar/dist-electron/main/index.js:347:26448\n    at Ci (/tmp/downloadhub-hotfix-installers-txluqdbq/appimage/squashfs-root/resources/app.asar/dist-electron/main/index.js:346:91509)\n    at Object.G [as loadSettings] (/tmp/downloadhub-hotfix-installers-txluqdbq/appimage/squashfs-root/resources/app.asar/dist-electron/main/index.js:347:26436)\n    at /tmp/downloadhub-hotfix-installers-txluqdbq/appimage/squashfs-root/resources/app.asar/dist-electron/main/index.js:347:17734\n    at /tmp/downloadhub-hotfix-installers-txluqdbq/appimage/squashfs-root/resources/app.asar/dist-electron/main/index.js:347:16720"
+        },
+        {
+          "time": "2026-12-28T04:37:02.317Z",
+          "pid": 57744,
+          "event": "error",
+          "message": "Failed to load settings from SQLite: Error: Injected isolated settings read failure\n    at Database.prepare (/home/ravana/Projects/Dman/tests/fixtures/epipe-main.cjs:24:68)\n    at qt.getSettings (/tmp/downloadhub-hotfix-installers-txluqdbq/appimage/squashfs-root/resources/app.asar/dist-electron/main/index.js:263:236)\n    at /tmp/downloadhub-hotfix-installers-txluqdbq/appimage/squashfs-root/resources/app.asar/dist-electron/main/index.js:347:26448\n    at Ci (/tmp/downloadhub-hotfix-installers-txluqdbq/appimage/squashfs-root/resources/app.asar/dist-electron/main/index.js:346:91509)\n    at li.G [as getSettings] (/tmp/downloadhub-hotfix-installers-txluqdbq/appimage/squashfs-root/resources/app.asar/dist-electron/main/index.js:347:26436)\n    at oi.getMaxConcurrent (/tmp/downloadhub-hotfix-installers-txluqdbq/appimage/squashfs-root/resources/app.asar/dist-electron/main/index.js:346:41696)\n    at oi.getQueueState (/tmp/downloadhub-hotfix-installers-txluqdbq/appimage/squashfs-root/resources/app.asar/dist-electron/main/index.js:346:33494)\n    at li.getQueueState (/tmp/downloadhub-hotfix-installers-txluqdbq/appimage/squashfs-root/resources/app.asar/dist-electron/main/index.js:346:54789)\n    at /tmp/downloadhub-hotfix-installers-txluqdbq/appimage/squashfs-root/resources/app.asar/dist-electron/main/index.js:347:21090\n    at /tmp/downloadhub-hotfix-installers-txluqdbq/appimage/squashfs-root/resources/app.asar/dist-electron/main/index.js:347:16720"
+        },
+        {
+          "time": "2026-12-28T04:37:02.319Z",
+          "pid": 57744,
+          "event": "error",
+          "message": "Failed to load settings from SQLite: Error: Injected isolated settings read failure\n    at Database.prepare (/home/ravana/Projects/Dman/tests/fixtures/epipe-main.cjs:24:68)\n    at qt.getSettings (/tmp/downloadhub-hotfix-installers-txluqdbq/appimage/squashfs-root/resources/app.asar/dist-electron/main/index.js:263:236)\n    at /tmp/downloadhub-hotfix-installers-txluqdbq/appimage/squashfs-root/resources/app.asar/dist-electron/main/index.js:347:26448\n    at Ci (/tmp/downloadhub-hotfix-installers-txluqdbq/appimage/squashfs-root/resources/app.asar/dist-electron/main/index.js:346:91509)\n    at Object.G [as getSettings] (/tmp/downloadhub-hotfix-installers-txluqdbq/appimage/squashfs-root/resources/app.asar/dist-electron/main/index.js:347:26436)\n    at Li.getSnapshot (/tmp/downloadhub-hotfix-installers-txluqdbq/appimage/squashfs-root/resources/app.asar/dist-electron/main/index.js:346:85085)\n    at /tmp/downloadhub-hotfix-installers-txluqdbq/appimage/squashfs-root/resources/app.asar/dist-electron/main/index.js:347:24525\n    at /tmp/downloadhub-hotfix-installers-txluqdbq/appimage/squashfs-root/resources/app.asar/dist-electron/main/index.js:347:16720"
+        },
+        {
+          "time": "2026-12-28T04:37:02.320Z",
+          "pid": 57744,
+          "event": "error",
+          "message": "Failed to load settings from SQLite: Error: Injected isolated settings read failure\n    at Database.prepare (/home/ravana/Projects/Dman/tests/fixtures/epipe-main.cjs:24:68)\n    at qt.getSettings (/tmp/downloadhub-hotfix-installers-txluqdbq/appimage/squashfs-root/resources/app.asar/dist-electron/main/index.js:263:236)\n    at /tmp/downloadhub-hotfix-installers-txluqdbq/appimage/squashfs-root/resources/app.asar/dist-electron/main/index.js:347:26448\n    at Ci (/tmp/downloadhub-hotfix-installers-txluqdbq/appimage/squashfs-root/resources/app.asar/dist-electron/main/index.js:346:91509)\n    at Object.G [as loadSettings] (/tmp/downloadhub-hotfix-installers-txluqdbq/appimage/squashfs-root/resources/app.asar/dist-electron/main/index.js:347:26436)\n    at /tmp/downloadhub-hotfix-installers-txluqdbq/appimage/squashfs-root/resources/app.asar/dist-electron/main/index.js:347:24848\n    at /tmp/downloadhub-hotfix-installers-txluqdbq/appimage/squashfs-root/resources/app.asar/dist-electron/main/index.js:347:16720"
+        },
+        {
+          "time": "2026-12-28T04:37:02.655Z",
+          "pid": 57744,
+          "event": "shutdown-started"
+        },
+        {
+          "time": "2026-12-28T04:37:02.655Z",
+          "pid": 57744,
+          "event": "shutdown-step",
+          "name": "startup-settled"
+        },
+        {
+          "time": "2026-12-28T04:37:02.655Z",
+          "pid": 57744,
+          "event": "shutdown-step",
+          "name": "scheduler-stopped"
+        },
+        {
+          "time": "2026-12-28T04:37:02.655Z",
+          "pid": 57744,
+          "event": "shutdown-step",
+          "name": "settings-settled"
+        },
+        {
+          "time": "2026-12-28T04:37:02.656Z",
+          "pid": 57744,
+          "event": "shutdown-step",
+          "name": "browser-closed"
+        },
+        {
+          "time": "2026-12-28T04:37:03.692Z",
+          "pid": 57744,
+          "event": "shutdown-step",
+          "name": "downloads-and-aria2-stopped"
+        },
+        {
+          "time": "2026-12-28T04:37:03.695Z",
+          "pid": 57744,
+          "event": "shutdown-step",
+          "name": "tray-destroyed"
+        },
+        {
+          "time": "2026-12-28T04:37:03.697Z",
+          "pid": 57744,
+          "event": "shutdown-step",
+          "name": "sqlite-closed"
+        },
+        {
+          "time": "2026-12-28T04:37:03.697Z",
+          "pid": 57744,
+          "event": "shutdown-complete",
+          "exitCode": 0
+        }
+      ]
+    }
+  ]
+}

@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import http from 'node:http';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -179,6 +179,25 @@ describe('Phase 02 Live HTTP + aria2c Integration Tests', () => {
     expect(saved.equals(smallPayload)).toBe(true);
   });
 
+  it('preserves a file created after reservation but before aria2 opens the target', async () => {
+    const rpc = aria2.getRpcClient();
+    const add = rpc.addUri.bind(rpc);
+    const collision = path.join(tmpDir, 'race.txt');
+    const original = Buffer.from('UNRELATED EXISTING CONTENT');
+    const spy = vi.spyOn(rpc, 'addUri').mockImplementationOnce(async (uris, options) => {
+      fs.writeFileSync(collision, original);
+      return add(uris, options);
+    });
+    try {
+      const created = await service.addDownload({ url: `${baseUrl}/small.txt`, filename: 'race.txt', maxConnections: 1 });
+      const final = await waitForStatus(created.id, ['completed'], 10000);
+      expect(final?.status).toBe('completed');
+      expect(final?.filePath).not.toBe(collision);
+      expect(fs.readFileSync(collision)).toEqual(original);
+      expect(sha256(fs.readFileSync(final!.filePath!))).toBe(sha256(smallPayload));
+    } finally { spy.mockRestore(); }
+  }, 15000);
+
   it('tracks live intermediate progress for a large file and supports pause + resume', async () => {
     const created = await service.addDownload({
       url: `${baseUrl}/large.bin`,
@@ -243,7 +262,7 @@ describe('Phase 02 Live HTTP + aria2c Integration Tests', () => {
 
     const finalRec = await waitForStatus(created.id, ['completed'], 15_000);
     expect(finalRec?.status).toBe('completed');
-    expect(sha256(fs.readFileSync(path.join(tmpDir, 'interrupted-stream.bin')))).toBe(
+    expect(sha256(fs.readFileSync(finalRec!.filePath!))).toBe(
       sha256(largePayload)
     );
   }, 25_000);
@@ -334,7 +353,7 @@ describe('Phase 02 Live HTTP + aria2c Integration Tests', () => {
       }
 
       expect(recoveredFinal?.status).toBe('completed');
-      expect(sha256(fs.readFileSync(path.join(tmpDir, 'recover-me.bin')))).toBe(
+      expect(sha256(fs.readFileSync(recoveredFinal!.filePath!))).toBe(
         sha256(largePayload)
       );
     } finally {

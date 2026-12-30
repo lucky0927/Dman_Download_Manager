@@ -1,4 +1,6 @@
 import fs from 'node:fs';
+import crypto from 'node:crypto';
+import Database from 'better-sqlite3';
 import os from 'node:os';
 import path from 'node:path';
 
@@ -72,7 +74,7 @@ export function extractInitialDownloadArgs(argv: string[]): {
  * Always honors `--user-data-dir` / `DOWNLOADHUB_USER_DATA_DIR`, otherwise uses
  * Electron's `app.getPath('userData')` (never install dir / app.asar).
  * When no explicit override is set and an older `~/.downloadhub/downloadhub.db`
- * exists while the new `userData` DB does not, copies it cleanly once.
+ * exists while the new `userData` DB does not, publishes a validated SQLite snapshot once.
  */
 export function resolveUserDataPaths(input: UserDataResolutionInput): UserDataResolutionResult {
   const argv = input.argv ?? process.argv;
@@ -95,11 +97,7 @@ export function resolveUserDataPaths(input: UserDataResolutionInput): UserDataRe
   const legacySettingsFile = path.join(legacyDir, 'settings.json');
 
   if (!explicitOverride && !fs.existsSync(dbFile) && fs.existsSync(legacyDb)) {
-    try {
-      fs.copyFileSync(legacyDb, dbFile);
-    } catch {
-      // Fall back safely to creating a fresh DB in userData if copy fails
-    }
+    migrateLegacyDatabase(legacyDb, dbFile);
   }
 
   return {
@@ -108,6 +106,51 @@ export function resolveUserDataPaths(input: UserDataResolutionInput): UserDataRe
     dbFile,
     legacySettingsFile,
   };
+}
+
+/** Take a consistent read transaction, including committed WAL pages. No writes to the source. */
+export function migrateLegacyDatabase(sourcePath: string, destinationPath: string): void {
+  const temporaryPath = `${destinationPath}.migration-${crypto.randomUUID()}`;
+  let source: Database.Database | undefined;
+  let check: Database.Database | undefined;
+  try {
+    source = new Database(sourcePath, { readonly: true, fileMustExist: true });
+    source.exec('BEGIN');
+    // serialize() reads through SQLite's pager; copying the .db file would omit WAL pages.
+    const snapshot = source.serialize();
+    source.exec('ROLLBACK');
+    source.close();
+    source = undefined;
+    const fd = fs.openSync(temporaryPath, 'wx', 0o600);
+    try {
+      fs.writeFileSync(fd, snapshot);
+      fs.fsyncSync(fd);
+    } finally {
+      fs.closeSync(fd);
+    }
+    check = new Database(temporaryPath, { readonly: true, fileMustExist: true });
+    if (check.pragma('integrity_check', { simple: true }) !== 'ok') {
+      throw new Error('SQLite integrity check failed');
+    }
+    if ((check.pragma('foreign_key_check') as unknown[]).length > 0) {
+      throw new Error('SQLite foreign key check failed');
+    }
+    check.close();
+    check = undefined;
+    // A hard link publishes the complete snapshot atomically and cannot replace an existing DB.
+    // If another startup won the race, retain its database and discard only our private snapshot.
+    try {
+      fs.linkSync(temporaryPath, destinationPath);
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
+    }
+  } catch (error) {
+    throw new Error(`Legacy database migration failed; the original database is unchanged: ${(error as Error).message}`);
+  } finally {
+    check?.close();
+    source?.close();
+    if (fs.existsSync(temporaryPath)) fs.unlinkSync(temporaryPath);
+  }
 }
 
 export function resolveBundledAria2Candidates(ctx: PackagedPathContext = {}): string[] {

@@ -1,3 +1,4 @@
+import { ipcAuthorization, trustedIpcEvent } from './helpers/ipc';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import type { IpcMain } from 'electron';
@@ -69,21 +70,22 @@ describe('Phase 04 - Security, Stability & UI Polish Verification', () => {
       registerIpcHandlers,
     } = await import('../electron/main/ipc-handlers');
 
-    expect(isTrustedIpcSenderUrl('file:///opt/DownloadHub/resources/app.asar/dist/index.html')).toBe(true);
-    expect(isTrustedIpcSenderUrl('http://localhost:5173/')).toBe(true);
-    expect(isTrustedIpcSenderUrl('https://evil.example/payload.html')).toBe(false);
-    expect(isTrustedIpcSenderUrl('javascript:alert(1)')).toBe(false);
+    expect(isTrustedIpcSenderUrl(ipcAuthorization.rendererUrl, ipcAuthorization.rendererUrl, 'production')).toBe(true);
+    expect(isTrustedIpcSenderUrl('http://localhost:5173/', 'http://localhost:5173/', 'development')).toBe(true);
+    expect(isTrustedIpcSenderUrl('https://evil.example/payload.html', ipcAuthorization.rendererUrl, 'production')).toBe(false);
+    expect(isTrustedIpcSenderUrl('javascript:alert(1)', ipcAuthorization.rendererUrl, 'production')).toBe(false);
 
-    expect(() => assertTrustedIpcSender({ senderFrame: { url: 'https://untrusted.test' } })).toThrow(
+    expect(() => assertTrustedIpcSender({ senderFrame: { url: 'https://untrusted.test' } }, ipcAuthorization)).toThrow(
       /Unauthorized IPC sender/i
     );
-    expect(() => assertTrustedIpcSender({ senderFrame: { url: 'file:///app/index.html' } })).not.toThrow();
+    expect(() => assertTrustedIpcSender(trustedIpcEvent, ipcAuthorization)).not.toThrow();
 
     const handlers = new Map<string, (...args: unknown[]) => unknown>();
     const listHistorySpy = vi.fn(() => []);
     const openPathSpy = vi.fn(async () => '');
 
     registerIpcHandlers({
+      authorization: ipcAuthorization,
       ipcMain: {
         handle: (ch: string, fn: (...args: unknown[]) => unknown) => {
           handlers.set(ch, fn);
@@ -120,12 +122,12 @@ describe('Phase 04 - Security, Stability & UI Polish Verification', () => {
     ).toThrow(/Unauthorized IPC sender/i);
 
     // Relative path is blocked from reaching shellControls.openPath
-    const openOk = await handlers.get('downloads:openFile')!({}, 'dl-rel');
+    const openOk = await handlers.get('downloads:openFile')!(trustedIpcEvent, 'dl-rel');
     expect(openOk).toBe(false);
     expect(openPathSpy).not.toHaveBeenCalled();
 
     // History query clamps limit <= 1000
-    handlers.get('browser:history:list')!({}, 999999);
+    handlers.get('browser:history:list')!(trustedIpcEvent, 999999);
     expect(listHistorySpy).toHaveBeenCalledWith(1000);
   });
 

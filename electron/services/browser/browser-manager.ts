@@ -98,14 +98,14 @@ interface InternalTab {
   attachedToWin: BrowserWindow | null;
 }
 
-function wrapElectronWebContents(wc: WebContents): ManagedWebContents {
+export function wrapElectronWebContents(wc: WebContents): ManagedWebContents {
   return {
     getURL: () => wc.getURL(),
     getTitle: () => wc.getTitle(),
-    canGoBack: () => wc.canGoBack(),
-    canGoForward: () => wc.canGoForward(),
-    goBack: () => wc.goBack(),
-    goForward: () => wc.goForward(),
+    canGoBack: () => wc.navigationHistory.canGoBack(),
+    canGoForward: () => wc.navigationHistory.canGoForward(),
+    goBack: () => wc.navigationHistory.goBack(),
+    goForward: () => wc.navigationHistory.goForward(),
     reload: () => wc.reload(),
     stop: () => wc.stop(),
     loadURL: (url: string) => wc.loadURL(url),
@@ -781,10 +781,14 @@ export class BrowserManager {
         })
         .then((record) => {
           this.emitDownloadNotice({
-            status: 'started',
+            status: record.status === 'failed' ? 'error' : 'started',
             fileName: record.fileName,
             url,
-            message: `Download started in DownloadHub: ${record.fileName}`,
+            message: record.status === 'failed'
+              ? record.errorMessage || `Download could not start: ${record.fileName}`
+              : record.status === 'queued' || record.status === 'waiting'
+                ? `Download queued in DownloadHub: ${record.fileName}`
+                : `Download started in DownloadHub: ${record.fileName}`,
           });
         })
         .catch((err) => {

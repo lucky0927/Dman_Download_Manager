@@ -1,4 +1,4 @@
-import type { IpcMain, IpcMainInvokeEvent } from 'electron';
+import type { IpcMain, IpcMainInvokeEvent, WebContents } from 'electron';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -631,6 +631,7 @@ export function validateBandwidthProfileInput(
 }
 
 export interface IpcRegistrationDeps {
+  authorization: IpcAuthorization;
   ipcMain: IpcMain;
   getDownloadService: () => DownloadService | null;
   getBrowserManager?: () => BrowserManager | null;
@@ -639,7 +640,7 @@ export interface IpcRegistrationDeps {
   getTrayManager?: () => TrayManager | null;
   getDb: () => DatabaseService;
   loadSettings: () => AppSettings;
-  saveSettings: (settings: Partial<AppSettings>) => boolean;
+  saveSettings: (settings: Partial<AppSettings>) => boolean | Promise<boolean>;
   windowControls: {
     minimize: () => void;
     maximize: () => void;
@@ -655,31 +656,37 @@ export interface IpcRegistrationDeps {
   };
 }
 
-export function isTrustedIpcSenderUrl(url: string): boolean {
-  if (!url) return false;
-  try {
-    const parsed = new URL(url);
-    if (parsed.protocol === 'file:') return true;
-    const devServerUrl = process.env.VITE_DEV_SERVER_URL;
-    if (devServerUrl) {
-      return parsed.origin === new URL(devServerUrl).origin;
-    }
-    return (
-      (parsed.protocol === 'http:' || parsed.protocol === 'https:') &&
-      (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1')
-    );
-  } catch {
-    return false;
-  }
+export interface IpcAuthorization {
+  getTrustedWebContents: () => WebContents | null;
+  rendererUrl: string;
+  mode: 'production' | 'development';
 }
 
-export function assertTrustedIpcSender(event: unknown): void {
+export function isTrustedIpcSenderUrl(
+  url: string, expectedUrl: string, mode: IpcAuthorization['mode']
+): boolean {
+  try {
+    const parsed = new URL(url);
+    const expected = new URL(expectedUrl);
+    if (mode === 'production') {
+      if (expected.protocol !== 'file:' || parsed.protocol !== 'file:') return false;
+    } else if (
+      !['http:', 'https:'].includes(expected.protocol) ||
+      !['localhost', '127.0.0.1', '[::1]'].includes(expected.hostname)
+    ) return false;
+    // Hash-only app navigation is safe; path, host, port, query and credentials must match.
+    parsed.hash = ''; expected.hash = '';
+    return parsed.href === expected.href;
+  } catch { return false; }
+}
+
+export function assertTrustedIpcSender(event: unknown, authorization: IpcAuthorization): void {
   const evt = event as Partial<IpcMainInvokeEvent> | undefined;
-  const senderUrl = evt?.senderFrame?.url;
-  // When called inside unit tests without an Electron IpcMainInvokeEvent senderFrame, skip frame URL check
-  if (typeof senderUrl !== 'string') return;
-  if (!isTrustedIpcSenderUrl(senderUrl)) {
-    throw new Error('Unauthorized IPC sender origin');
+  const trusted = authorization.getTrustedWebContents();
+  if (!trusted || trusted.isDestroyed() || evt?.sender !== trusted ||
+      !evt.senderFrame || evt.senderFrame !== trusted.mainFrame ||
+      !isTrustedIpcSenderUrl(evt.senderFrame.url, authorization.rendererUrl, authorization.mode)) {
+    throw new Error('Unauthorized IPC sender: expected application window and trusted main frame');
   }
 }
 
@@ -688,7 +695,7 @@ export function registerIpcHandlers(deps: IpcRegistrationDeps): void {
     ...deps.ipcMain,
     handle: (channel, listener) =>
       deps.ipcMain.handle(channel, (event, ...args) => {
-        assertTrustedIpcSender(event);
+        assertTrustedIpcSender(event, deps.authorization);
         return listener(event, ...args);
       }),
   } as IpcMain;

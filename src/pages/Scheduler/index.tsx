@@ -13,6 +13,12 @@ import {
 } from 'lucide-react';
 import { useSchedulerStore } from '../../store/useSchedulerStore';
 import { useAppStatusStore } from '../../store/useAppStatusStore';
+import { PageHeader } from '../../components/ui/PageHeader';
+import { Card } from '../../components/ui/Card';
+import { Button } from '../../components/ui/Button';
+import { Badge, type BadgeTone } from '../../components/ui/Badge';
+import { EmptyState } from '../../components/ui/EmptyState';
+import { Modal } from '../../components/ui/Modal';
 import type { ScheduledDownloadRecord, ScheduledDownloadStatus } from '../../types';
 
 function padTwo(n: number): string {
@@ -56,32 +62,16 @@ export function formatCountdown(scheduledAtIso: string, nowMs: number): string {
   return `Starts in ${parts.join(' ')}`;
 }
 
-const STATUS_BADGE: Record<ScheduledDownloadStatus, { label: string; className: string }> = {
-  scheduled: {
-    label: 'Scheduled',
-    className: 'bg-accent-primary/15 text-accent-primary border-accent-primary/30',
-  },
-  starting: {
-    label: 'Starting',
-    className: 'bg-cyan-500/15 text-cyan-400 border-cyan-500/30',
-  },
-  downloading: {
-    label: 'Downloading',
-    className: 'bg-blue-500/15 text-blue-400 border-blue-500/30',
-  },
-  completed: {
-    label: 'Completed',
-    className: 'bg-accent-secondary/15 text-accent-secondary border-accent-secondary/30',
-  },
-  failed: {
-    label: 'Failed',
-    className: 'bg-red-500/15 text-red-400 border-red-500/30',
-  },
-  cancelled: {
-    label: 'Cancelled',
-    className: 'bg-slate-500/15 text-text-dark-muted border-slate-500/30',
-  },
+const STATUS_BADGE: Record<ScheduledDownloadStatus, { label: string; tone: BadgeTone }> = {
+  scheduled: { label: 'Scheduled', tone: 'primary' },
+  starting: { label: 'Starting', tone: 'info' },
+  downloading: { label: 'Downloading', tone: 'info' },
+  completed: { label: 'Completed', tone: 'secondary' },
+  failed: { label: 'Failed', tone: 'danger' },
+  cancelled: { label: 'Cancelled', tone: 'neutral' },
 };
+
+type ScheduleFilter = 'all' | 'scheduled' | 'active' | 'completed' | 'ended';
 
 export const SchedulerPage: React.FC = () => {
   const { storageInfo } = useAppStatusStore();
@@ -110,6 +100,7 @@ export const SchedulerPage: React.FC = () => {
   const [formError, setFormError] = useState<string | null>(null);
   const [formNotice, setFormNotice] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [statusFilter, setStatusFilter] = useState<ScheduleFilter>('all');
 
   const [editingItem, setEditingItem] = useState<ScheduledDownloadRecord | null>(null);
   const [editName, setEditName] = useState('');
@@ -137,23 +128,27 @@ export const SchedulerPage: React.FC = () => {
     return () => clearInterval(timer);
   }, []);
 
-  useEffect(() => {
-    if (!editingItem) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setEditingItem(null);
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [editingItem]);
-
   const handleBrowseDest = async () => {
     const selected = await window.electronAPI?.selectDirectory();
     if (selected) {
       setHasEditedDest(true);
       setDestination(selected);
     }
+  };
+
+  const applyTimePreset = (minutesFromNow: number | 'tomorrow-9am') => {
+    const target =
+      minutesFromNow === 'tomorrow-9am'
+        ? (() => {
+            const d = new Date();
+            d.setDate(d.getDate() + 1);
+            d.setHours(9, 0, 0, 0);
+            return d;
+          })()
+        : new Date(Date.now() + minutesFromNow * 60 * 1000);
+    const formatted = formatLocalDateTimeInputs(target);
+    setDateStr(formatted.dateStr);
+    setTimeStr(formatted.timeStr);
   };
 
   const handleCreate = async (e: React.FormEvent) => {
@@ -189,7 +184,9 @@ export const SchedulerPage: React.FC = () => {
         maxSpeedLimitKbps: Math.max(0, Math.floor(maxSpeedLimitKbps || 0)),
         maxUploadLimitKbps: Math.max(0, Math.floor(maxUploadLimitKbps || 0)),
       });
-      setFormNotice(`Scheduled "${created.name}" for ${new Date(created.scheduledAt).toLocaleString()}.`);
+      setFormNotice(
+        `Scheduled "${created.name}" for ${new Date(created.scheduledAt).toLocaleString()}.`
+      );
       setUrl('');
       setName('');
     } catch (err) {
@@ -252,304 +249,374 @@ export const SchedulerPage: React.FC = () => {
 
   const pendingCount = schedules.filter((s) => s.status === 'scheduled').length;
 
-  return (
-    <div className="p-6 max-w-6xl mx-auto space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-background-dark-border dark:border-[#1F2E4A]">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-text-dark-primary dark:text-[#F3F6FC] flex items-center space-x-2.5">
-            <CalendarClock size={24} className="text-accent-primary" />
-            <span>Scheduled Downloads</span>
-          </h1>
-          <p className="text-xs text-text-dark-muted mt-1">
-            Queue HTTP, HTTPS, FTP, and Magnet downloads to start automatically at a chosen date and time.
-          </p>
-        </div>
+  const filteredSchedules = useMemo(() => {
+    if (statusFilter === 'all') return schedules;
+    return schedules.filter((s) => {
+      if (statusFilter === 'scheduled') return s.status === 'scheduled';
+      if (statusFilter === 'active') return s.status === 'starting' || s.status === 'downloading';
+      if (statusFilter === 'completed') return s.status === 'completed';
+      return s.status === 'cancelled' || s.status === 'failed';
+    });
+  }, [schedules, statusFilter]);
 
-        <div className="flex items-center space-x-2 px-3 py-1.5 rounded-lg bg-background-dark-card dark:bg-[#16243A] border border-background-dark-border dark:border-[#1F2E4A] text-xs">
-          <Clock size={14} className="text-accent-primary" />
-          <span className="text-text-dark-muted">Pending:</span>
-          <span className="font-mono font-bold text-text-dark-primary dark:text-[#F3F6FC]">
-            {pendingCount}
-          </span>
-        </div>
-      </div>
+  return (
+    <div className="p-6 max-w-7xl mx-auto space-y-6">
+      <PageHeader
+        title="Scheduled Downloads"
+        description="Queue HTTP, HTTPS, FTP, and Magnet downloads to start automatically at a chosen date and time."
+        icon={<CalendarClock size={20} />}
+        actions={
+          <div className="flex items-center space-x-2 px-3 py-1.5 rounded-lg bg-surface-card border border-surface-border text-xs">
+            <Clock size={14} className="text-accent-primary" />
+            <span className="text-content-muted">Pending:</span>
+            <span className="font-mono font-bold text-content-primary">{pendingCount}</span>
+          </div>
+        }
+      />
 
       {/* Power / Tray behavior disclosure */}
-      <div className="p-3.5 rounded-xl bg-accent-primary/10 border border-accent-primary/30 text-xs text-text-dark-primary dark:text-[#F3F6FC] flex items-start space-x-2.5">
+      <div className="p-3.5 rounded-xl bg-accent-primary/10 border border-accent-primary/30 text-xs flex items-start space-x-2.5">
         <Info size={16} className="text-accent-primary shrink-0 mt-0.5" />
-        <p className="text-text-dark-muted leading-relaxed">
-          Schedules persist in SQLite and trigger while DownloadHub is open or minimized to the system tray.{' '}
-          <span className="text-text-dark-primary font-medium">
+        <p className="text-content-muted leading-relaxed">
+          Schedules persist in SQLite and trigger while DownloadHub is open or minimized to the
+          system tray.{' '}
+          <span className="text-content-primary font-medium">
             Scheduled tasks cannot wake a powered-off computer
           </span>
           ; any missed schedules automatically recover and start on the next launch.
         </p>
       </div>
 
-      {/* Create Schedule Form */}
-      <form
-        onSubmit={(e) => void handleCreate(e)}
-        className="rounded-xl bg-background-dark-card dark:bg-[#16243A] border border-background-dark-border dark:border-[#1F2E4A] p-5 space-y-4 shadow-sm"
-      >
-        <div className="flex items-center justify-between">
-          <h2 className="text-sm font-bold text-text-dark-primary dark:text-[#F3F6FC]">
-            Create Scheduled Download
-          </h2>
-        </div>
-
-        {formError && (
-          <div className="p-3 rounded-lg bg-red-500/15 border border-red-500/40 text-red-400 text-xs flex items-center space-x-2">
-            <AlertCircle size={15} />
-            <span>{formError}</span>
-          </div>
-        )}
-
-        {formNotice && (
-          <div className="p-3 rounded-lg bg-accent-secondary/15 border border-accent-secondary/40 text-accent-secondary text-xs flex items-center space-x-2">
-            <CheckCircle2 size={15} />
-            <span>{formNotice}</span>
-          </div>
-        )}
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="space-y-1.5 md:col-span-2">
-            <label htmlFor="schedule-url" className="text-xs font-medium text-text-dark-muted">
-              Download URL or Magnet URI
-            </label>
-            <input
-              id="schedule-url"
-              type="text"
-              value={url}
-              onChange={(e) => setUrl(e.target.value)}
-              placeholder="https://example.com/archive.iso or magnet:?xt=urn:btih:..."
-              className="w-full px-3.5 py-2 rounded-lg bg-background-dark-secondary dark:bg-[#111C32] border border-background-dark-border dark:border-[#1F2E4A] text-xs font-mono text-text-dark-primary dark:text-[#F3F6FC] focus:outline-none focus:border-accent-primary"
-            />
-          </div>
-
-          <div className="space-y-1.5">
-            <label htmlFor="schedule-name" className="text-xs font-medium text-text-dark-muted">
-              Label / Filename (Optional)
-            </label>
-            <input
-              id="schedule-name"
-              type="text"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="Auto-detected from URL"
-              className="w-full px-3.5 py-2 rounded-lg bg-background-dark-secondary dark:bg-[#111C32] border border-background-dark-border dark:border-[#1F2E4A] text-xs text-text-dark-primary dark:text-[#F3F6FC] focus:outline-none focus:border-accent-primary"
-            />
-          </div>
-
-          <div className="space-y-1.5">
-            <label htmlFor="schedule-dest" className="text-xs font-medium text-text-dark-muted">
-              Destination Folder
-            </label>
-            <div className="flex space-x-2">
-              <input
-                id="schedule-dest"
-                type="text"
-                value={destination}
-                onChange={(e) => {
-                  setHasEditedDest(true);
-                  setDestination(e.target.value);
-                }}
-                className="flex-1 px-3.5 py-2 rounded-lg bg-background-dark-secondary dark:bg-[#111C32] border border-background-dark-border dark:border-[#1F2E4A] text-xs font-mono text-text-dark-primary dark:text-[#F3F6FC] focus:outline-none"
-              />
-              <button
-                type="button"
-                onClick={() => void handleBrowseDest()}
-                className="px-3 py-2 rounded-lg bg-background-dark-secondary dark:bg-[#111C32] border border-background-dark-border dark:border-[#1F2E4A] text-xs text-text-dark-primary hover:bg-background-dark-hover flex items-center space-x-1"
-              >
-                <FolderOpen size={14} className="text-accent-primary" />
-                <span>Browse</span>
-              </button>
-            </div>
-          </div>
-
-          <div className="space-y-1.5">
-            <label htmlFor="schedule-date" className="text-xs font-medium text-text-dark-muted">
-              Scheduled Date
-            </label>
-            <input
-              id="schedule-date"
-              type="date"
-              value={dateStr}
-              onChange={(e) => setDateStr(e.target.value)}
-              className="w-full px-3.5 py-2 rounded-lg bg-background-dark-secondary dark:bg-[#111C32] border border-background-dark-border dark:border-[#1F2E4A] text-xs font-mono text-text-dark-primary dark:text-[#F3F6FC] focus:outline-none"
-            />
-          </div>
-
-          <div className="space-y-1.5">
-            <label htmlFor="schedule-time" className="text-xs font-medium text-text-dark-muted">
-              Scheduled Time
-            </label>
-            <input
-              id="schedule-time"
-              type="time"
-              value={timeStr}
-              onChange={(e) => setTimeStr(e.target.value)}
-              className="w-full px-3.5 py-2 rounded-lg bg-background-dark-secondary dark:bg-[#111C32] border border-background-dark-border dark:border-[#1F2E4A] text-xs font-mono text-text-dark-primary dark:text-[#F3F6FC] focus:outline-none"
-            />
-          </div>
-
-          <div className="space-y-1.5">
-            <label htmlFor="schedule-dl-limit" className="text-xs font-medium text-text-dark-muted">
-              Task Download Limit (KB/s, 0 = Unlimited)
-            </label>
-            <input
-              id="schedule-dl-limit"
-              type="number"
-              min={0}
-              value={maxSpeedLimitKbps}
-              onChange={(e) => setMaxSpeedLimitKbps(Number(e.target.value))}
-              className="w-full px-3.5 py-2 rounded-lg bg-background-dark-secondary dark:bg-[#111C32] border border-background-dark-border dark:border-[#1F2E4A] text-xs font-mono text-text-dark-primary dark:text-[#F3F6FC] focus:outline-none"
-            />
-          </div>
-
-          <div className="space-y-1.5">
-            <label htmlFor="schedule-ul-limit" className="text-xs font-medium text-text-dark-muted">
-              Upload Limit for Magnets (KB/s, 0 = Unlimited)
-            </label>
-            <input
-              id="schedule-ul-limit"
-              type="number"
-              min={0}
-              value={maxUploadLimitKbps}
-              onChange={(e) => setMaxUploadLimitKbps(Number(e.target.value))}
-              className="w-full px-3.5 py-2 rounded-lg bg-background-dark-secondary dark:bg-[#111C32] border border-background-dark-border dark:border-[#1F2E4A] text-xs font-mono text-text-dark-primary dark:text-[#F3F6FC] focus:outline-none"
-            />
-          </div>
-        </div>
-
-        <div className="flex justify-end pt-1">
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className="flex items-center space-x-2 px-4 py-2 rounded-lg bg-accent-primary text-[#0B1326] font-semibold text-xs shadow-md shadow-accent-primary/20 hover:bg-accent-primary-hover disabled:opacity-50"
-          >
-            <PlayCircle size={15} />
-            <span>{isSubmitting ? 'Scheduling...' : 'Schedule Download'}</span>
-          </button>
-        </div>
-      </form>
-
-      {/* Scheduled Items Table */}
-      <div className="rounded-xl bg-background-dark-card dark:bg-[#16243A] border border-background-dark-border dark:border-[#1F2E4A] overflow-hidden shadow-sm">
-        <div className="px-5 py-3.5 border-b border-background-dark-border dark:border-[#1F2E4A] flex items-center justify-between">
-          <h3 className="text-sm font-bold text-text-dark-primary dark:text-[#F3F6FC]">
-            Schedule Queue & History ({schedules.length})
-          </h3>
-          {isLoading && <span className="text-xs text-text-dark-muted">Refreshing...</span>}
-        </div>
-
-        {schedules.length === 0 ? (
-          <div className="p-10 text-center space-y-2">
-            <CalendarClock size={32} className="mx-auto text-text-dark-muted opacity-50" />
-            <p className="text-sm font-medium text-text-dark-primary dark:text-[#F3F6FC]">
-              No scheduled downloads yet
-            </p>
-            <p className="text-xs text-text-dark-muted">
-              Schedule an HTTP file or magnet link above to start automatically at a specific time.
-            </p>
-          </div>
-        ) : (
-          <div className="divide-y divide-background-dark-border dark:divide-[#1F2E4A]">
-            {schedules.map((item) => {
-              const badge = STATUS_BADGE[item.status] || STATUS_BADGE.scheduled;
-              return (
-                <div
-                  key={item.id}
-                  className="p-4 flex flex-col md:flex-row md:items-center justify-between gap-3 hover:bg-background-dark-secondary/40 transition-colors"
+      {/* 2-Column Split Desktop Layout */}
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+        {/* Left: Create Schedule Studio (5 cols) */}
+        <Card className="xl:col-span-5 p-5">
+          <form onSubmit={(e) => void handleCreate(e)} className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-surface-border">
+              <h2 className="text-sm font-bold text-content-primary">Create Scheduled Download</h2>
+              <div className="flex flex-wrap items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => applyTimePreset(15)}
+                  className="px-2 py-0.5 rounded-md bg-surface-secondary border border-surface-border text-[10px] text-content-muted hover:text-accent-primary hover:border-accent-primary/40 transition-colors"
                 >
-                  <div className="space-y-1 min-w-0 flex-1">
-                    <div className="flex items-center space-x-2 flex-wrap gap-y-1">
-                      <span className="text-xs font-semibold text-text-dark-primary dark:text-[#F3F6FC] truncate">
-                        {item.name}
-                      </span>
-                      <span
-                        className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border ${badge.className}`}
-                      >
-                        {badge.label}
-                      </span>
-                      <span className="text-[10px] uppercase font-mono px-1.5 py-0.5 rounded bg-background-dark-secondary border border-background-dark-border text-text-dark-muted">
-                        {item.sourceType}
-                      </span>
-                      {item.maxSpeedLimitKbps > 0 && (
-                        <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-accent-primary/10 text-accent-primary flex items-center space-x-1">
-                          <Gauge size={10} />
-                          <span>{item.maxSpeedLimitKbps} KB/s</span>
-                        </span>
-                      )}
-                    </div>
+                  +15m
+                </button>
+                <button
+                  type="button"
+                  onClick={() => applyTimePreset(60)}
+                  className="px-2 py-0.5 rounded-md bg-surface-secondary border border-surface-border text-[10px] text-content-muted hover:text-accent-primary hover:border-accent-primary/40 transition-colors"
+                >
+                  +1h
+                </button>
+                <button
+                  type="button"
+                  onClick={() => applyTimePreset(180)}
+                  className="px-2 py-0.5 rounded-md bg-surface-secondary border border-surface-border text-[10px] text-content-muted hover:text-accent-primary hover:border-accent-primary/40 transition-colors"
+                >
+                  +3h
+                </button>
+                <button
+                  type="button"
+                  onClick={() => applyTimePreset('tomorrow-9am')}
+                  className="px-2 py-0.5 rounded-md bg-surface-secondary border border-surface-border text-[10px] text-content-muted hover:text-accent-primary hover:border-accent-primary/40 transition-colors"
+                >
+                  Tomorrow 09:00
+                </button>
+              </div>
+            </div>
 
-                    <p className="text-[11px] font-mono text-text-dark-muted truncate" title={item.url}>
-                      {item.url}
-                    </p>
+            {formError && (
+              <div
+                role="alert"
+                className="p-3 rounded-lg bg-status-danger/12 border border-status-danger/35 text-status-danger text-xs flex items-center space-x-2"
+              >
+                <AlertCircle size={15} />
+                <span>{formError}</span>
+              </div>
+            )}
 
-                    <div className="flex items-center flex-wrap gap-x-4 gap-y-1 text-[11px] text-text-dark-muted">
-                      <span>Target: {new Date(item.scheduledAt).toLocaleString()}</span>
-                      {item.status === 'scheduled' && (
-                        <span className="font-mono text-accent-primary font-medium">
-                          {formatCountdown(item.scheduledAt, nowMs)}
-                        </span>
-                      )}
-                      {item.errorMessage && (
-                        <span className="text-red-400">Error: {item.errorMessage}</span>
-                      )}
-                    </div>
-                  </div>
+            {formNotice && (
+              <div className="p-3 rounded-lg bg-accent-secondary/12 border border-accent-secondary/35 text-accent-secondary text-xs flex items-center space-x-2">
+                <CheckCircle2 size={15} />
+                <span>{formNotice}</span>
+              </div>
+            )}
 
-                  {item.status === 'scheduled' && (
-                    <div className="flex items-center space-x-2 shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => openEditModal(item)}
-                        className="px-2.5 py-1.5 rounded-lg bg-background-dark-secondary dark:bg-[#111C32] border border-background-dark-border dark:border-[#1F2E4A] text-xs text-text-dark-primary hover:border-accent-primary flex items-center space-x-1"
-                      >
-                        <Edit3 size={13} />
-                        <span>Edit</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => void handleCancel(item)}
-                        className="px-2.5 py-1.5 rounded-lg bg-background-dark-secondary dark:bg-[#111C32] border border-background-dark-border dark:border-[#1F2E4A] text-xs text-red-400 hover:bg-red-500/15 flex items-center space-x-1"
-                      >
-                        <XCircle size={13} />
-                        <span>Cancel</span>
-                      </button>
-                    </div>
-                  )}
+            <div className="space-y-3.5">
+              <div className="space-y-1.5">
+                <label htmlFor="schedule-url" className="text-xs font-medium text-content-muted">
+                  Download URL or Magnet URI
+                </label>
+                <input
+                  id="schedule-url"
+                  type="text"
+                  value={url}
+                  onChange={(e) => setUrl(e.target.value)}
+                  placeholder="https://example.com/archive.iso or magnet:?xt=urn:btih:..."
+                  className="w-full px-3.5 py-2 rounded-lg bg-surface-secondary border border-surface-border text-xs font-mono text-content-primary placeholder:text-content-muted focus:outline-none focus:border-accent-primary"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label htmlFor="schedule-name" className="text-xs font-medium text-content-muted">
+                  Label / Filename (Optional)
+                </label>
+                <input
+                  id="schedule-name"
+                  type="text"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="Auto-detected from URL"
+                  className="w-full px-3.5 py-2 rounded-lg bg-surface-secondary border border-surface-border text-xs text-content-primary placeholder:text-content-muted focus:outline-none focus:border-accent-primary"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label htmlFor="schedule-dest" className="text-xs font-medium text-content-muted">
+                  Destination Folder
+                </label>
+                <div className="flex space-x-2">
+                  <input
+                    id="schedule-dest"
+                    type="text"
+                    value={destination}
+                    onChange={(e) => {
+                      setHasEditedDest(true);
+                      setDestination(e.target.value);
+                    }}
+                    className="flex-1 px-3.5 py-2 rounded-lg bg-surface-secondary border border-surface-border text-xs font-mono text-content-primary focus:outline-none focus:border-accent-primary"
+                  />
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => void handleBrowseDest()}
+                  >
+                    <FolderOpen size={14} className="text-accent-primary" />
+                    <span>Browse</span>
+                  </Button>
                 </div>
-              );
-            })}
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <label htmlFor="schedule-date" className="text-xs font-medium text-content-muted">
+                    Scheduled Date
+                  </label>
+                  <input
+                    id="schedule-date"
+                    type="date"
+                    value={dateStr}
+                    onChange={(e) => setDateStr(e.target.value)}
+                    className="w-full px-3 py-2 rounded-lg bg-surface-secondary border border-surface-border text-xs font-mono text-content-primary focus:outline-none focus:border-accent-primary"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label htmlFor="schedule-time" className="text-xs font-medium text-content-muted">
+                    Scheduled Time
+                  </label>
+                  <input
+                    id="schedule-time"
+                    type="time"
+                    value={timeStr}
+                    onChange={(e) => setTimeStr(e.target.value)}
+                    className="w-full px-3 py-2 rounded-lg bg-surface-secondary border border-surface-border text-xs font-mono text-content-primary focus:outline-none focus:border-accent-primary"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor="schedule-dl-limit"
+                    className="text-[11px] font-medium text-content-muted"
+                  >
+                    Task Download Limit (KB/s)
+                  </label>
+                  <input
+                    id="schedule-dl-limit"
+                    type="number"
+                    min={0}
+                    value={maxSpeedLimitKbps}
+                    onChange={(e) => setMaxSpeedLimitKbps(Number(e.target.value))}
+                    className="w-full px-3 py-2 rounded-lg bg-surface-secondary border border-surface-border text-xs font-mono text-content-primary focus:outline-none focus:border-accent-primary"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor="schedule-ul-limit"
+                    className="text-[11px] font-medium text-content-muted"
+                  >
+                    Upload Limit (KB/s)
+                  </label>
+                  <input
+                    id="schedule-ul-limit"
+                    type="number"
+                    min={0}
+                    value={maxUploadLimitKbps}
+                    onChange={(e) => setMaxUploadLimitKbps(Number(e.target.value))}
+                    className="w-full px-3 py-2 rounded-lg bg-surface-secondary border border-surface-border text-xs font-mono text-content-primary focus:outline-none focus:border-accent-primary"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="flex justify-end pt-2">
+              <Button type="submit" variant="primary" size="md" disabled={isSubmitting} className="w-full">
+                <PlayCircle size={15} />
+                <span>{isSubmitting ? 'Scheduling...' : 'Schedule Download'}</span>
+              </Button>
+            </div>
+          </form>
+        </Card>
+
+        {/* Right: Schedule Queue & History (7 cols) */}
+        <Card className="xl:col-span-7 overflow-hidden">
+          <div className="px-5 py-3.5 border-b border-surface-border flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-3">
+              <h3 className="text-sm font-bold text-content-primary">
+                Schedule Queue & History ({schedules.length})
+              </h3>
+              {schedules.length > 0 && (
+                <div className="flex items-center gap-1 bg-surface-secondary p-0.5 rounded-lg border border-surface-border text-[11px]">
+                  {(
+                    [
+                      { id: 'all', label: 'All' },
+                      { id: 'scheduled', label: 'Scheduled' },
+                      { id: 'active', label: 'Running' },
+                      { id: 'completed', label: 'Done' },
+                      { id: 'ended', label: 'Ended' },
+                    ] as const
+                  ).map((tab) => (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => setStatusFilter(tab.id)}
+                      className={`px-3 py-1 rounded-full font-semibold transition-colors ${
+                        statusFilter === tab.id
+                          ? 'bg-accent-primary text-accent-primary-contrast'
+                          : 'text-content-muted hover:text-content-primary'
+                      }`}
+                    >
+                      {tab.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+            {isLoading && <span className="text-xs text-content-muted">Refreshing...</span>}
           </div>
-        )}
+
+          {schedules.length === 0 ? (
+            <EmptyState
+              icon={<CalendarClock size={22} />}
+              title="No scheduled downloads yet"
+              description="Schedule an HTTP file or magnet link on the left to start automatically at a specific time."
+            />
+          ) : filteredSchedules.length === 0 ? (
+            <EmptyState
+              icon={<CalendarClock size={22} />}
+              title="No schedules in this filter"
+              description="Switch tabs above to view all scheduled or completed tasks."
+              actions={
+                <Button variant="secondary" size="sm" onClick={() => setStatusFilter('all')}>
+                  Show All Schedules
+                </Button>
+              }
+            />
+          ) : (
+            <div className="divide-y divide-surface-border">
+              {filteredSchedules.map((item) => {
+                const badge = STATUS_BADGE[item.status] || STATUS_BADGE.scheduled;
+                return (
+                  <div
+                    key={item.id}
+                    className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-surface-hover/35 transition-colors"
+                  >
+                    <div className="space-y-1.5 min-w-0 flex-1">
+                      <div className="flex items-center space-x-2 flex-wrap gap-y-1">
+                        <span className="text-xs font-semibold text-content-primary truncate">
+                          {item.name}
+                        </span>
+                        <Badge tone={badge.tone}>{badge.label}</Badge>
+                        <Badge tone="neutral" className="uppercase rounded-md">
+                          {item.sourceType}
+                        </Badge>
+                        {item.maxSpeedLimitKbps > 0 && (
+                          <Badge tone="primary" className="rounded-md">
+                            <Gauge size={10} />
+                            <span>{item.maxSpeedLimitKbps} KB/s</span>
+                          </Badge>
+                        )}
+                      </div>
+
+                      <p
+                        className="text-[11px] font-mono text-content-muted truncate"
+                        title={item.url}
+                      >
+                        {item.url}
+                      </p>
+
+                      <div className="flex items-center flex-wrap gap-x-4 gap-y-1 text-[11px] text-content-muted">
+                        <span>Target: {new Date(item.scheduledAt).toLocaleString()}</span>
+                        {item.status === 'scheduled' && (
+                          <span className="font-mono text-accent-primary font-semibold">
+                            {formatCountdown(item.scheduledAt, nowMs)}
+                          </span>
+                        )}
+                        {item.errorMessage && (
+                          <span className="text-status-danger">Error: {item.errorMessage}</span>
+                        )}
+                      </div>
+                    </div>
+
+                    {item.status === 'scheduled' && (
+                      <div className="flex items-center space-x-2 shrink-0">
+                        <Button variant="secondary" size="xs" onClick={() => openEditModal(item)}>
+                          <Edit3 size={13} />
+                          <span>Edit</span>
+                        </Button>
+                        <Button
+                          variant="danger"
+                          size="xs"
+                          onClick={() => void handleCancel(item)}
+                        >
+                          <XCircle size={13} />
+                          <span>Cancel</span>
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </Card>
       </div>
 
       {/* Edit Schedule Modal */}
-      {editingItem && (
-        <div
-          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Edit Scheduled Download"
-        >
-          <form
-            onSubmit={(e) => void handleSaveEdit(e)}
-            className="w-full max-w-md rounded-xl bg-background-dark-card dark:bg-[#16243A] border border-background-dark-border dark:border-[#1F2E4A] p-5 space-y-4 shadow-xl"
-          >
-            <h3 className="text-sm font-bold text-text-dark-primary dark:text-[#F3F6FC]">
-              Edit Scheduled Download
-            </h3>
-
+      <Modal
+        isOpen={Boolean(editingItem)}
+        onClose={() => setEditingItem(null)}
+        title="Edit Scheduled Download"
+        ariaLabel="Edit Scheduled Download"
+        maxWidthClass="max-w-md"
+      >
+        {editingItem && (
+          <form onSubmit={(e) => void handleSaveEdit(e)} className="p-5 space-y-4">
             {editError && (
-              <div className="p-2.5 rounded-lg bg-red-500/15 border border-red-500/40 text-red-400 text-xs">
+              <div
+                role="alert"
+                className="p-2.5 rounded-lg bg-status-danger/12 border border-status-danger/35 text-status-danger text-xs"
+              >
                 {editError}
               </div>
             )}
 
             <div className="space-y-1.5">
-              <label htmlFor="edit-schedule-name" className="text-xs font-medium text-text-dark-muted">
+              <label htmlFor="edit-schedule-name" className="text-xs font-medium text-content-muted">
                 Name
               </label>
               <input
@@ -557,13 +624,16 @@ export const SchedulerPage: React.FC = () => {
                 type="text"
                 value={editName}
                 onChange={(e) => setEditName(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg bg-background-dark-secondary dark:bg-[#111C32] border border-background-dark-border dark:border-[#1F2E4A] text-xs text-text-dark-primary dark:text-[#F3F6FC]"
+                className="w-full px-3 py-2 rounded-lg bg-surface-secondary border border-surface-border text-xs text-content-primary focus:outline-none focus:border-accent-primary"
               />
             </div>
 
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <label htmlFor="edit-schedule-date" className="text-xs font-medium text-text-dark-muted">
+                <label
+                  htmlFor="edit-schedule-date"
+                  className="text-xs font-medium text-content-muted"
+                >
                   Date
                 </label>
                 <input
@@ -571,11 +641,14 @@ export const SchedulerPage: React.FC = () => {
                   type="date"
                   value={editDateStr}
                   onChange={(e) => setEditDateStr(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg bg-background-dark-secondary dark:bg-[#111C32] border border-background-dark-border dark:border-[#1F2E4A] text-xs font-mono text-text-dark-primary dark:text-[#F3F6FC]"
+                  className="w-full px-3 py-2 rounded-lg bg-surface-secondary border border-surface-border text-xs font-mono text-content-primary focus:outline-none focus:border-accent-primary"
                 />
               </div>
               <div className="space-y-1.5">
-                <label htmlFor="edit-schedule-time" className="text-xs font-medium text-text-dark-muted">
+                <label
+                  htmlFor="edit-schedule-time"
+                  className="text-xs font-medium text-content-muted"
+                >
                   Time
                 </label>
                 <input
@@ -583,13 +656,16 @@ export const SchedulerPage: React.FC = () => {
                   type="time"
                   value={editTimeStr}
                   onChange={(e) => setEditTimeStr(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg bg-background-dark-secondary dark:bg-[#111C32] border border-background-dark-border dark:border-[#1F2E4A] text-xs font-mono text-text-dark-primary dark:text-[#F3F6FC]"
+                  className="w-full px-3 py-2 rounded-lg bg-surface-secondary border border-surface-border text-xs font-mono text-content-primary focus:outline-none focus:border-accent-primary"
                 />
               </div>
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="edit-schedule-speed" className="text-xs font-medium text-text-dark-muted">
+              <label
+                htmlFor="edit-schedule-speed"
+                className="text-xs font-medium text-content-muted"
+              >
                 Download Limit (KB/s, 0 = Unlimited)
               </label>
               <input
@@ -598,28 +674,21 @@ export const SchedulerPage: React.FC = () => {
                 min={0}
                 value={editSpeedKbps}
                 onChange={(e) => setEditSpeedKbps(Number(e.target.value))}
-                className="w-full px-3 py-2 rounded-lg bg-background-dark-secondary dark:bg-[#111C32] border border-background-dark-border dark:border-[#1F2E4A] text-xs font-mono text-text-dark-primary dark:text-[#F3F6FC]"
+                className="w-full px-3 py-2 rounded-lg bg-surface-secondary border border-surface-border text-xs font-mono text-content-primary focus:outline-none focus:border-accent-primary"
               />
             </div>
 
             <div className="flex justify-end space-x-2 pt-2">
-              <button
-                type="button"
-                onClick={() => setEditingItem(null)}
-                className="px-3.5 py-2 rounded-lg bg-background-dark-secondary border border-background-dark-border text-xs text-text-dark-primary"
-              >
+              <Button variant="secondary" size="sm" onClick={() => setEditingItem(null)}>
                 Close
-              </button>
-              <button
-                type="submit"
-                className="px-4 py-2 rounded-lg bg-accent-primary text-[#0B1326] font-semibold text-xs"
-              >
+              </Button>
+              <Button type="submit" variant="primary" size="sm">
                 Save Schedule
-              </button>
+              </Button>
             </div>
           </form>
-        </div>
-      )}
+        )}
+      </Modal>
     </div>
   );
 };

@@ -1,10 +1,19 @@
 import { create } from 'zustand';
-import type { DownloadStats, EngineStatus, StorageInfo, SystemInfo } from '../../electron/types/ipc';
+import type { DownloadStats, EngineStatus, LocalProfile, StorageInfo, SystemInfo } from '../../electron/types/ipc';
+
+export interface SpeedSample {
+  dl: number;
+  ul: number;
+  timestamp: number;
+}
+
+const MAX_SPEED_SAMPLES = 30;
 
 interface AppStatusState {
   engineStatus: EngineStatus;
   storageInfo: StorageInfo;
   systemInfo: SystemInfo | null;
+  profile: LocalProfile | null;
   maxConcurrentDownloads: number;
   activeDownloadsCount: number;
   completedDownloadsCount: number;
@@ -13,12 +22,25 @@ interface AppStatusState {
   totalDownloadedBytes: number;
   currentDownloadSpeedBytes: number;
   currentUploadSpeedBytes: number;
+  speedHistory: SpeedSample[];
   appVersion: string;
   updateEngineStatus: (status: Partial<EngineStatus>) => void;
   applyDownloadStats: (stats: DownloadStats) => void;
   setStorageInfo: (info: StorageInfo) => void;
   setSystemInfo: (info: SystemInfo) => void;
+  setProfile: (profile: LocalProfile | null) => void;
   fetchInitialData: () => Promise<void>;
+}
+
+function appendSpeedSample(
+  history: SpeedSample[],
+  dl: number,
+  ul: number
+): SpeedSample[] {
+  const safeDl = Number.isFinite(dl) && dl >= 0 ? dl : 0;
+  const safeUl = Number.isFinite(ul) && ul >= 0 ? ul : 0;
+  const next = [...history, { dl: safeDl, ul: safeUl, timestamp: Date.now() }];
+  return next.length > MAX_SPEED_SAMPLES ? next.slice(next.length - MAX_SPEED_SAMPLES) : next;
 }
 
 export const useAppStatusStore = create<AppStatusState>((set) => ({
@@ -37,6 +59,7 @@ export const useAppStatusStore = create<AppStatusState>((set) => ({
     totalSpaceBytes: 0,
   },
   systemInfo: null,
+  profile: null,
   maxConcurrentDownloads: 3,
   activeDownloadsCount: 0,
   completedDownloadsCount: 0,
@@ -45,19 +68,29 @@ export const useAppStatusStore = create<AppStatusState>((set) => ({
   totalDownloadedBytes: 0,
   currentDownloadSpeedBytes: 0,
   currentUploadSpeedBytes: 0,
+  speedHistory: [],
   appVersion: '1.0.0',
 
   updateEngineStatus: (status) =>
-    set((state) => ({
-      engineStatus: { ...state.engineStatus, ...status },
-      currentDownloadSpeedBytes: status.downloadSpeedBytes ?? state.currentDownloadSpeedBytes,
-      currentUploadSpeedBytes: status.uploadSpeedBytes ?? state.currentUploadSpeedBytes,
-      activeDownloadsCount: status.activeDownloads ?? state.activeDownloadsCount,
-      queuedDownloadsCount: status.queuedDownloads ?? state.queuedDownloadsCount,
-    })),
+    set((state) => {
+      const nextDl = status.downloadSpeedBytes ?? state.currentDownloadSpeedBytes;
+      const nextUl = status.uploadSpeedBytes ?? state.currentUploadSpeedBytes;
+      const shouldRecord =
+        status.downloadSpeedBytes !== undefined || status.uploadSpeedBytes !== undefined;
+      return {
+        engineStatus: { ...state.engineStatus, ...status },
+        currentDownloadSpeedBytes: nextDl,
+        currentUploadSpeedBytes: nextUl,
+        activeDownloadsCount: status.activeDownloads ?? state.activeDownloadsCount,
+        queuedDownloadsCount: status.queuedDownloads ?? state.queuedDownloadsCount,
+        speedHistory: shouldRecord
+          ? appendSpeedSample(state.speedHistory, nextDl, nextUl)
+          : state.speedHistory,
+      };
+    }),
 
   applyDownloadStats: (stats) =>
-    set({
+    set((state) => ({
       activeDownloadsCount: stats.activeCount + (stats.waitingCount ?? 0),
       queuedDownloadsCount: stats.queuedCount,
       completedDownloadsCount: stats.completedCount,
@@ -65,25 +98,33 @@ export const useAppStatusStore = create<AppStatusState>((set) => ({
       totalDownloadedBytes: stats.totalDownloadedBytes,
       currentDownloadSpeedBytes: stats.downloadSpeedBytes,
       currentUploadSpeedBytes: stats.uploadSpeedBytes,
-    }),
+      speedHistory: appendSpeedSample(
+        state.speedHistory,
+        stats.downloadSpeedBytes,
+        stats.uploadSpeedBytes
+      ),
+    })),
 
   setStorageInfo: (storageInfo) => set({ storageInfo }),
   setSystemInfo: (systemInfo) => set({ systemInfo }),
+  setProfile: (profile) => set({ profile }),
 
   fetchInitialData: async () => {
     if (window.electronAPI) {
       try {
-        const [sysInfo, storage, engine, settings, stats] = await Promise.all([
+        const [sysInfo, storage, engine, settings, stats, profile] = await Promise.all([
           window.electronAPI.getSystemInfo(),
           window.electronAPI.getStorageInfo(),
           window.electronAPI.getEngineStatus(),
           window.electronAPI.getSettings(),
           window.electronAPI.getDownloadStats(),
+          window.electronAPI.getProfile ? window.electronAPI.getProfile() : Promise.resolve(null),
         ]);
-        set({
+        set((state) => ({
           systemInfo: sysInfo,
           storageInfo: storage,
           engineStatus: engine,
+          profile: profile ?? state.profile,
           maxConcurrentDownloads: settings.maxConcurrentDownloads ?? 3,
           activeDownloadsCount: stats.activeCount + (stats.waitingCount ?? 0),
           queuedDownloadsCount: stats.queuedCount,
@@ -92,7 +133,12 @@ export const useAppStatusStore = create<AppStatusState>((set) => ({
           totalDownloadedBytes: stats.totalDownloadedBytes,
           currentDownloadSpeedBytes: stats.downloadSpeedBytes,
           currentUploadSpeedBytes: stats.uploadSpeedBytes,
-        });
+          speedHistory: appendSpeedSample(
+            state.speedHistory,
+            stats.downloadSpeedBytes,
+            stats.uploadSpeedBytes
+          ),
+        }));
       } catch (err) {
         console.warn('Could not fetch electron initial data:', err);
       }

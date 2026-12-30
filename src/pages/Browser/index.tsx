@@ -9,6 +9,7 @@ import {
   X,
   Search,
   Lock,
+  Unlock,
   Bookmark,
   History as HistoryIcon,
   ShieldCheck,
@@ -22,6 +23,10 @@ import {
 } from 'lucide-react';
 import { useBrowserStore } from '../../store/useBrowserStore';
 import { useNavStore } from '../../store/useNavStore';
+import { Card } from '../../components/ui/Card';
+import { Button } from '../../components/ui/Button';
+import { EmptyState } from '../../components/ui/EmptyState';
+import { SiteIcon } from '../../components/ui/SiteIcon';
 
 const QUICK_LINKS = [
   { name: 'Internet Archive', url: 'https://archive.org', desc: 'Digital Library & Public Media' },
@@ -71,6 +76,7 @@ export const BrowserPage: React.FC = () => {
 
   const [urlInput, setUrlInput] = useState('');
   const [startSearchInput, setStartSearchInput] = useState('');
+  const [drawerFilter, setDrawerFilter] = useState('');
   const [homePageUrl, setHomePageUrl] = useState('https://archive.org');
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -93,7 +99,6 @@ export const BrowserPage: React.FC = () => {
     };
   }, [initBrowser, setVisible]);
 
-  // Keep address bar synchronized when active tab changes or navigates
   useEffect(() => {
     if (!activeTab) {
       setUrlInput('');
@@ -101,6 +106,18 @@ export const BrowserPage: React.FC = () => {
     }
     setUrlInput(activeTab.url === 'about:blank' ? '' : activeTab.url);
   }, [activeTab?.id, activeTab?.url]);
+
+  useEffect(() => {
+    if (!menuOpen && activeDrawer === 'none') return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        if (menuOpen) setMenuOpen(false);
+        else if (activeDrawer !== 'none') setActiveDrawer('none');
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [menuOpen, activeDrawer, setActiveDrawer]);
 
   const syncBounds = useCallback(() => {
     const el = viewportRef.current;
@@ -114,7 +131,6 @@ export const BrowserPage: React.FC = () => {
     });
   }, [setBounds]);
 
-  // Observe layout/resize changes so native WebContentsView aligns strictly with viewportRef
   useEffect(() => {
     const el = viewportRef.current;
     if (!el) return;
@@ -172,6 +188,24 @@ export const BrowserPage: React.FC = () => {
       bookmarks.some((bm) => bm.url === activeTab.url)
   );
 
+  const isHttpsPage = Boolean(activeTab?.url.startsWith('https://'));
+
+  const filteredBookmarks = useMemo(() => {
+    const q = drawerFilter.trim().toLowerCase();
+    if (!q) return bookmarks;
+    return bookmarks.filter(
+      (bm) => bm.title.toLowerCase().includes(q) || bm.url.toLowerCase().includes(q)
+    );
+  }, [bookmarks, drawerFilter]);
+
+  const filteredHistory = useMemo(() => {
+    const q = drawerFilter.trim().toLowerCase();
+    if (!q) return history;
+    return history.filter(
+      (h) => h.title.toLowerCase().includes(q) || h.url.toLowerCase().includes(q)
+    );
+  }, [history, drawerFilter]);
+
   const handleAddressSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!activeTab) return;
@@ -199,6 +233,7 @@ export const BrowserPage: React.FC = () => {
 
   const handleOpenPanel = (panel: 'bookmarks' | 'history') => {
     setMenuOpen(false);
+    setDrawerFilter('');
     if (panel === 'bookmarks') {
       void refreshBookmarks();
     } else {
@@ -207,13 +242,15 @@ export const BrowserPage: React.FC = () => {
     setActiveDrawer(panel);
   };
 
-  const showStartPage = Boolean(activeTab && activeTab.url === 'about:blank' && !activeTab.error && !activeTab.crashed);
+  const showStartPage = Boolean(
+    activeTab && activeTab.url === 'about:blank' && !activeTab.error && !activeTab.crashed
+  );
   const showErrorOrCrash = Boolean(activeTab && (activeTab.error || activeTab.crashed));
 
   return (
-    <div className="flex flex-col h-full bg-background-dark dark:bg-[#0B1326] select-none">
+    <div className="flex flex-col h-full bg-surface select-none">
       {/* Top Browser Tab Bar */}
-      <div className="flex items-center gap-1 px-3 pt-2 bg-background-dark-secondary dark:bg-[#111C32] border-b border-background-dark-border dark:border-[#1F2E4A]">
+      <div className="flex items-center gap-1.5 px-3 pt-2 bg-surface-secondary border-b border-surface-border shrink-0">
         <div className="flex items-center gap-1 flex-1 min-w-0 overflow-x-auto">
           {tabs.map((tab) => {
             const isActive = tab.id === activeTab?.id;
@@ -223,23 +260,15 @@ export const BrowserPage: React.FC = () => {
                 role="tab"
                 aria-selected={isActive}
                 onClick={() => void switchTab(tab.id)}
-                className={`group flex items-center gap-2 px-3 py-2 rounded-t-lg text-xs font-medium cursor-pointer border-t border-l border-r max-w-[220px] min-w-[130px] shrink-0 transition-colors ${
+                className={`group flex items-center gap-2 px-3 py-2 rounded-t-lg text-xs font-medium cursor-pointer border-t border-l border-r max-w-[230px] min-w-[130px] shrink-0 transition-colors ${
                   isActive
-                    ? 'bg-background-dark dark:bg-[#0B1326] text-text-dark-primary dark:text-[#F3F6FC] border-background-dark-border dark:border-[#1F2E4A]'
-                    : 'bg-background-dark-elevated/40 dark:bg-[#16243A]/40 text-text-dark-muted border-transparent hover:text-text-dark-primary'
+                    ? 'bg-surface text-content-primary border-surface-border shadow-sm'
+                    : 'bg-surface-card/45 text-content-muted border-transparent hover:text-content-primary hover:bg-surface-hover/50'
                 }`}
               >
                 {tab.isLoading ? (
                   <Loader2 className="w-3.5 h-3.5 text-accent-primary animate-spin shrink-0" />
-                ) : tab.favicon ? (
-                  <img
-                    src={tab.favicon}
-                    alt=""
-                    className="w-3.5 h-3.5 rounded-sm shrink-0 object-contain"
-                  />
-                ) : (
-                  <Globe className="w-3.5 h-3.5 text-accent-primary shrink-0" />
-                )}
+                ) : <SiteIcon source={tab.favicon} />}
                 <span className="truncate flex-1">{tab.title || 'New Tab'}</span>
                 <button
                   type="button"
@@ -248,7 +277,7 @@ export const BrowserPage: React.FC = () => {
                     e.stopPropagation();
                     void closeTab(tab.id);
                   }}
-                  className="p-0.5 rounded hover:bg-background-dark-elevated dark:hover:bg-[#1F2E4A] text-text-dark-muted hover:text-text-dark-primary"
+                  className="p-0.5 rounded hover:bg-surface-hover text-content-muted hover:text-content-primary transition-colors"
                 >
                   <X className="w-3 h-3" />
                 </button>
@@ -261,7 +290,7 @@ export const BrowserPage: React.FC = () => {
           type="button"
           aria-label="New tab"
           onClick={() => void createTab()}
-          className="p-1.5 mb-1 rounded-lg hover:bg-background-dark-elevated dark:hover:bg-[#16243A] text-text-dark-muted hover:text-text-dark-primary shrink-0"
+          className="p-1.5 mb-1 rounded-lg hover:bg-surface-hover text-content-muted hover:text-content-primary shrink-0 transition-colors dh-focus-ring"
           title="New Tab"
         >
           <Plus className="w-4 h-4" />
@@ -269,14 +298,14 @@ export const BrowserPage: React.FC = () => {
       </div>
 
       {/* Browser Toolbar & Address Bar */}
-      <div className="relative flex items-center gap-2 px-3 py-2 bg-background-dark-secondary/60 dark:bg-[#111C32]/60 border-b border-background-dark-border dark:border-[#1F2E4A]">
-        <div className="flex items-center gap-1">
+      <div className="relative flex items-center gap-2 px-3 py-2 bg-surface-secondary/75 border-b border-surface-border shrink-0">
+        <div className="flex items-center gap-0.5">
           <button
             type="button"
             aria-label="Go back"
             disabled={!activeTab?.canGoBack}
             onClick={() => activeTab && void goBack(activeTab.id)}
-            className="p-1.5 rounded-lg hover:bg-background-dark-elevated dark:hover:bg-[#16243A] text-text-dark-muted hover:text-text-dark-primary disabled:opacity-40 disabled:pointer-events-none"
+            className="p-1.5 rounded-lg hover:bg-surface-hover text-content-muted hover:text-content-primary disabled:opacity-35 disabled:pointer-events-none transition-colors dh-focus-ring"
             title="Back"
           >
             <ArrowLeft className="w-4 h-4" />
@@ -286,7 +315,7 @@ export const BrowserPage: React.FC = () => {
             aria-label="Go forward"
             disabled={!activeTab?.canGoForward}
             onClick={() => activeTab && void goForward(activeTab.id)}
-            className="p-1.5 rounded-lg hover:bg-background-dark-elevated dark:hover:bg-[#16243A] text-text-dark-muted hover:text-text-dark-primary disabled:opacity-40 disabled:pointer-events-none"
+            className="p-1.5 rounded-lg hover:bg-surface-hover text-content-muted hover:text-content-primary disabled:opacity-35 disabled:pointer-events-none transition-colors dh-focus-ring"
             title="Forward"
           >
             <ArrowRight className="w-4 h-4" />
@@ -296,7 +325,7 @@ export const BrowserPage: React.FC = () => {
               type="button"
               aria-label="Stop loading"
               onClick={() => activeTab && void stop(activeTab.id)}
-              className="p-1.5 rounded-lg hover:bg-background-dark-elevated dark:hover:bg-[#16243A] text-amber-400 hover:text-amber-300"
+              className="p-1.5 rounded-lg hover:bg-surface-hover text-status-warning transition-colors dh-focus-ring"
               title="Stop Loading"
             >
               <X className="w-4 h-4" />
@@ -306,7 +335,7 @@ export const BrowserPage: React.FC = () => {
               type="button"
               aria-label="Reload page"
               onClick={() => activeTab && void reload(activeTab.id)}
-              className="p-1.5 rounded-lg hover:bg-background-dark-elevated dark:hover:bg-[#16243A] text-text-dark-muted hover:text-text-dark-primary"
+              className="p-1.5 rounded-lg hover:bg-surface-hover text-content-muted hover:text-content-primary transition-colors dh-focus-ring"
               title="Reload"
             >
               <RotateCw className="w-4 h-4" />
@@ -316,7 +345,7 @@ export const BrowserPage: React.FC = () => {
             type="button"
             aria-label="Home page"
             onClick={handleOpenHome}
-            className="p-1.5 rounded-lg hover:bg-background-dark-elevated dark:hover:bg-[#16243A] text-text-dark-muted hover:text-text-dark-primary"
+            className="p-1.5 rounded-lg hover:bg-surface-hover text-content-muted hover:text-content-primary transition-colors dh-focus-ring"
             title={`Home (${homePageUrl})`}
           >
             <Home className="w-4 h-4" />
@@ -325,14 +354,22 @@ export const BrowserPage: React.FC = () => {
 
         <form onSubmit={handleAddressSubmit} className="flex-1 flex items-center gap-2 min-w-0">
           <div className="relative flex-1 flex items-center">
-            <Lock className="w-3.5 h-3.5 text-emerald-400 absolute left-3 pointer-events-none" />
+            {activeTab?.url.startsWith('http://') ? (
+              <Unlock className="w-3.5 h-3.5 text-status-warning absolute left-3 pointer-events-none" />
+            ) : (
+              <Lock
+                className={`w-3.5 h-3.5 absolute left-3 pointer-events-none ${
+                  isHttpsPage ? 'text-accent-secondary' : 'text-content-muted'
+                }`}
+              />
+            )}
             <input
               type="text"
               aria-label="Address or search bar"
               value={urlInput}
               onChange={(e) => setUrlInput(e.target.value)}
               placeholder="Enter URL or search web..."
-              className="w-full pl-8 pr-20 py-1.5 rounded-xl bg-background-dark-elevated dark:bg-[#16243A] border border-background-dark-border dark:border-[#1F2E4A] text-xs text-text-dark-primary dark:text-[#F3F6FC] placeholder-text-dark-muted focus:outline-none focus:border-accent-primary/60"
+              className="w-full pl-8 pr-10 py-1.5 rounded-xl bg-surface-card border border-surface-border text-xs text-content-primary placeholder:text-content-muted focus:outline-none focus:border-accent-primary transition-colors"
             />
             {activeTab &&
               (activeTab.url.startsWith('http://') || activeTab.url.startsWith('https://')) && (
@@ -340,36 +377,33 @@ export const BrowserPage: React.FC = () => {
                   type="button"
                   aria-label={isCurrentBookmarked ? 'Remove bookmark' : 'Add bookmark'}
                   onClick={() => void toggleBookmarkForTab(activeTab)}
-                  className="absolute right-2 p-1 rounded-md hover:bg-background-dark-secondary dark:hover:bg-[#111C32]"
+                  className="absolute right-2 p-1 rounded-md hover:bg-surface-hover transition-colors"
                   title={isCurrentBookmarked ? 'Bookmarked' : 'Bookmark this page'}
                 >
                   <Star
                     className={`w-3.5 h-3.5 ${
                       isCurrentBookmarked
                         ? 'text-amber-400 fill-amber-400'
-                        : 'text-text-dark-muted hover:text-amber-400'
+                        : 'text-content-muted hover:text-amber-400'
                     }`}
                   />
                 </button>
               )}
           </div>
-          <button
-            type="submit"
-            className="px-3.5 py-1.5 rounded-xl bg-accent-primary hover:bg-accent-primary/90 text-xs font-medium text-white shrink-0"
-          >
+          <Button type="submit" variant="primary" size="sm" className="rounded-xl shrink-0">
             Go
-          </button>
+          </Button>
         </form>
 
-        <div className="flex items-center gap-1 border-l border-background-dark-border dark:border-[#1F2E4A] pl-2">
+        <div className="flex items-center gap-1 border-l border-surface-border pl-2">
           <button
             type="button"
             aria-label="Bookmarks"
             onClick={() => handleOpenPanel('bookmarks')}
-            className={`p-1.5 rounded-lg transition-colors ${
+            className={`p-1.5 rounded-lg transition-colors dh-focus-ring ${
               activeDrawer === 'bookmarks'
                 ? 'bg-accent-primary/20 text-accent-primary'
-                : 'hover:bg-background-dark-elevated dark:hover:bg-[#16243A] text-text-dark-muted hover:text-text-dark-primary'
+                : 'hover:bg-surface-hover text-content-muted hover:text-content-primary'
             }`}
             title="Bookmarks"
           >
@@ -379,10 +413,10 @@ export const BrowserPage: React.FC = () => {
             type="button"
             aria-label="History"
             onClick={() => handleOpenPanel('history')}
-            className={`p-1.5 rounded-lg transition-colors ${
+            className={`p-1.5 rounded-lg transition-colors dh-focus-ring ${
               activeDrawer === 'history'
                 ? 'bg-accent-primary/20 text-accent-primary'
-                : 'hover:bg-background-dark-elevated dark:hover:bg-[#16243A] text-text-dark-muted hover:text-text-dark-primary'
+                : 'hover:bg-surface-hover text-content-muted hover:text-content-primary'
             }`}
             title="History"
           >
@@ -391,8 +425,9 @@ export const BrowserPage: React.FC = () => {
           <button
             type="button"
             aria-label="Browser menu"
+            aria-expanded={menuOpen}
             onClick={() => setMenuOpen((prev) => !prev)}
-            className="p-1.5 rounded-lg hover:bg-background-dark-elevated dark:hover:bg-[#16243A] text-text-dark-muted hover:text-text-dark-primary"
+            className="p-1.5 rounded-lg hover:bg-surface-hover text-content-muted hover:text-content-primary transition-colors dh-focus-ring"
             title="Browser Menu"
           >
             <MoreVertical className="w-4 h-4" />
@@ -401,14 +436,14 @@ export const BrowserPage: React.FC = () => {
 
         {/* Browser Menu Popover */}
         {menuOpen && (
-          <div className="absolute right-3 top-11 z-40 w-56 rounded-xl bg-background-dark-secondary dark:bg-[#111C32] border border-background-dark-border dark:border-[#1F2E4A] shadow-xl py-1.5 text-xs">
+          <div className="absolute right-3 top-11 z-40 w-56 rounded-xl bg-surface-card border border-surface-border shadow-elevated py-1.5 text-xs">
             <button
               type="button"
               onClick={() => {
                 setMenuOpen(false);
                 void createTab();
               }}
-              className="w-full px-3.5 py-2 text-left hover:bg-background-dark-elevated dark:hover:bg-[#16243A] text-text-dark-primary dark:text-[#F3F6FC]"
+              className="w-full px-3.5 py-2 text-left hover:bg-surface-hover text-content-primary transition-colors"
             >
               New Tab
             </button>
@@ -418,32 +453,32 @@ export const BrowserPage: React.FC = () => {
                 setMenuOpen(false);
                 if (activeTab) void navigate(activeTab.id, 'about:blank');
               }}
-              className="w-full px-3.5 py-2 text-left hover:bg-background-dark-elevated dark:hover:bg-[#16243A] text-text-dark-primary dark:text-[#F3F6FC]"
+              className="w-full px-3.5 py-2 text-left hover:bg-surface-hover text-content-primary transition-colors"
             >
               Open Start Page
             </button>
             <button
               type="button"
               onClick={() => handleOpenPanel('bookmarks')}
-              className="w-full px-3.5 py-2 text-left hover:bg-background-dark-elevated dark:hover:bg-[#16243A] text-text-dark-primary dark:text-[#F3F6FC]"
+              className="w-full px-3.5 py-2 text-left hover:bg-surface-hover text-content-primary transition-colors"
             >
               Bookmarks ({bookmarks.length})
             </button>
             <button
               type="button"
               onClick={() => handleOpenPanel('history')}
-              className="w-full px-3.5 py-2 text-left hover:bg-background-dark-elevated dark:hover:bg-[#16243A] text-text-dark-primary dark:text-[#F3F6FC]"
+              className="w-full px-3.5 py-2 text-left hover:bg-surface-hover text-content-primary transition-colors"
             >
               Browsing History
             </button>
-            <div className="my-1 border-t border-background-dark-border dark:border-[#1F2E4A]" />
+            <div className="my-1 border-t border-surface-border" />
             <button
               type="button"
               onClick={() => {
                 setMenuOpen(false);
                 setActiveSection('library');
               }}
-              className="w-full px-3.5 py-2 text-left hover:bg-background-dark-elevated dark:hover:bg-[#16243A] text-accent-primary"
+              className="w-full px-3.5 py-2 text-left hover:bg-surface-hover text-accent-primary font-medium transition-colors"
             >
               View DownloadHub Library
             </button>
@@ -453,7 +488,7 @@ export const BrowserPage: React.FC = () => {
                 setMenuOpen(false);
                 setActiveSection('settings');
               }}
-              className="w-full px-3.5 py-2 text-left hover:bg-background-dark-elevated dark:hover:bg-[#16243A] text-text-dark-muted hover:text-text-dark-primary"
+              className="w-full px-3.5 py-2 text-left hover:bg-surface-hover text-content-muted hover:text-content-primary transition-colors"
             >
               Browser Settings
             </button>
@@ -464,12 +499,12 @@ export const BrowserPage: React.FC = () => {
       {/* Download Interception Feedback Banner */}
       {downloadNotice && (
         <div
-          className={`flex items-center justify-between gap-3 px-4 py-2 text-xs border-b ${
+          className={`flex items-center justify-between gap-3 px-4 py-2 text-xs border-b shrink-0 ${
             downloadNotice.status === 'error' || downloadNotice.status === 'unsupported'
-              ? 'bg-red-500/10 border-red-500/30 text-red-300'
+              ? 'bg-status-danger/12 border-status-danger/35 text-status-danger'
               : downloadNotice.status === 'duplicate'
-              ? 'bg-amber-500/10 border-amber-500/30 text-amber-300'
-              : 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
+              ? 'bg-status-warning/12 border-status-warning/35 text-status-warning'
+              : 'bg-accent-secondary/12 border-accent-secondary/35 text-accent-secondary'
           }`}
         >
           <div className="flex items-center gap-2 min-w-0">
@@ -478,22 +513,22 @@ export const BrowserPage: React.FC = () => {
           </div>
           <div className="flex items-center gap-2 shrink-0">
             {(downloadNotice.status === 'started' || downloadNotice.status === 'saved') && (
-              <button
-                type="button"
+              <Button
+                variant="secondary"
+                size="xs"
                 onClick={() => {
                   dismissDownloadNotice();
                   setActiveSection('library');
                 }}
-                className="px-2.5 py-1 rounded bg-background-dark-elevated/80 dark:bg-[#16243A] text-text-dark-primary hover:underline"
               >
                 Open Library
-              </button>
+              </Button>
             )}
             <button
               type="button"
               aria-label="Dismiss download notification"
               onClick={dismissDownloadNotice}
-              className="p-1 rounded hover:bg-black/20"
+              className="p-1 rounded hover:bg-surface-hover"
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -505,48 +540,64 @@ export const BrowserPage: React.FC = () => {
       <div
         ref={viewportRef}
         data-testid="browser-viewport"
-        className="relative flex-1 overflow-auto bg-background-dark dark:bg-[#0B1326]"
+        className="relative flex-1 overflow-auto bg-surface"
       >
         {/* Bookmarks Drawer Overlay */}
         {activeDrawer === 'bookmarks' && (
-          <div className="absolute inset-0 z-30 overflow-y-auto bg-background-dark dark:bg-[#0B1326] p-6">
+          <div className="absolute inset-0 z-30 overflow-y-auto bg-surface p-6">
             <div className="max-w-3xl mx-auto space-y-4">
-              <div className="flex items-center justify-between border-b border-background-dark-border dark:border-[#1F2E4A] pb-3">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-surface-border pb-3">
                 <div className="flex items-center gap-2">
                   <Bookmark className="w-5 h-5 text-accent-primary" />
-                  <h2 className="text-lg font-bold text-text-dark-primary dark:text-[#F3F6FC]">
-                    Saved Bookmarks
-                  </h2>
+                  <h2 className="text-lg font-bold text-content-primary">Saved Bookmarks</h2>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setActiveDrawer('none')}
-                  className="px-3 py-1.5 rounded-lg bg-background-dark-elevated dark:bg-[#16243A] text-xs text-text-dark-primary"
-                >
-                  Close
-                </button>
+                <div className="flex items-center gap-2">
+                  {bookmarks.length > 0 && (
+                    <input
+                      type="text"
+                      value={drawerFilter}
+                      onChange={(e) => setDrawerFilter(e.target.value)}
+                      placeholder="Filter bookmarks..."
+                      aria-label="Filter bookmarks"
+                      className="px-3 py-1.5 rounded-lg bg-surface-card border border-surface-border text-xs text-content-primary placeholder:text-content-muted focus:outline-none focus:border-accent-primary"
+                    />
+                  )}
+                  <Button variant="secondary" size="sm" onClick={() => setActiveDrawer('none')}>
+                    Close
+                  </Button>
+                </div>
               </div>
 
-              {bookmarks.length === 0 ? (
-                <div className="p-8 rounded-2xl bg-background-dark-secondary dark:bg-[#111C32] border border-background-dark-border dark:border-[#1F2E4A] text-center text-xs text-text-dark-muted">
-                  No bookmarks saved yet. Open any web page and click the star icon in the address bar.
-                </div>
+              {filteredBookmarks.length === 0 ? (
+                <Card variant="secondary">
+                  <EmptyState
+                    icon={<Bookmark size={20} />}
+                    title={bookmarks.length === 0 ? 'No bookmarks saved yet' : 'No matching bookmarks'}
+                    description={
+                      bookmarks.length === 0
+                        ? 'Open any web page and click the star icon in the address bar.'
+                        : 'Try clearing your filter query.'
+                    }
+                  />
+                </Card>
               ) : (
                 <div className="space-y-2">
-                  {bookmarks.map((bm) => (
-                    <div
+                  {filteredBookmarks.map((bm) => (
+                    <Card
                       key={bm.id}
-                      className="flex items-center justify-between gap-3 p-3 rounded-xl bg-background-dark-secondary dark:bg-[#111C32] border border-background-dark-border dark:border-[#1F2E4A]"
+                      variant="secondary"
+                      interactive
+                      className="flex items-center justify-between gap-3 p-3"
                     >
                       <button
                         type="button"
                         onClick={() => activeTab && void navigate(activeTab.id, bm.url)}
                         className="flex-1 min-w-0 text-left group"
                       >
-                        <p className="text-xs font-semibold text-text-dark-primary dark:text-[#F3F6FC] group-hover:text-accent-primary truncate">
+                        <p className="text-xs font-semibold text-content-primary group-hover:text-accent-primary truncate">
                           {bm.title}
                         </p>
-                        <p className="text-[11px] font-mono text-text-dark-muted truncate">
+                        <p className="text-[11px] font-mono text-content-muted truncate">
                           {bm.url}
                         </p>
                       </button>
@@ -554,11 +605,11 @@ export const BrowserPage: React.FC = () => {
                         type="button"
                         aria-label={`Remove bookmark ${bm.title}`}
                         onClick={() => void removeBookmark(bm.id)}
-                        className="p-1.5 rounded-lg hover:bg-red-500/15 text-text-dark-muted hover:text-red-400"
+                        className="p-1.5 rounded-lg hover:bg-status-danger/15 text-content-muted hover:text-status-danger transition-colors"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
-                    </div>
+                    </Card>
                   ))}
                 </div>
               )}
@@ -568,61 +619,69 @@ export const BrowserPage: React.FC = () => {
 
         {/* Browsing History Drawer Overlay */}
         {activeDrawer === 'history' && (
-          <div className="absolute inset-0 z-30 overflow-y-auto bg-background-dark dark:bg-[#0B1326] p-6">
+          <div className="absolute inset-0 z-30 overflow-y-auto bg-surface p-6">
             <div className="max-w-3xl mx-auto space-y-4">
-              <div className="flex items-center justify-between border-b border-background-dark-border dark:border-[#1F2E4A] pb-3">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-surface-border pb-3">
                 <div className="flex items-center gap-2">
                   <HistoryIcon className="w-5 h-5 text-accent-primary" />
-                  <h2 className="text-lg font-bold text-text-dark-primary dark:text-[#F3F6FC]">
-                    Browsing History
-                  </h2>
+                  <h2 className="text-lg font-bold text-content-primary">Browsing History</h2>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   {history.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => void clearHistory()}
-                      className="px-3 py-1.5 rounded-lg bg-red-500/15 text-red-400 hover:bg-red-500/25 text-xs font-medium"
-                    >
-                      Clear History
-                    </button>
+                    <input
+                      type="text"
+                      value={drawerFilter}
+                      onChange={(e) => setDrawerFilter(e.target.value)}
+                      placeholder="Filter history..."
+                      aria-label="Filter history"
+                      className="px-3 py-1.5 rounded-lg bg-surface-card border border-surface-border text-xs text-content-primary placeholder:text-content-muted focus:outline-none focus:border-accent-primary"
+                    />
                   )}
-                  <button
-                    type="button"
-                    onClick={() => setActiveDrawer('none')}
-                    className="px-3 py-1.5 rounded-lg bg-background-dark-elevated dark:bg-[#16243A] text-xs text-text-dark-primary"
-                  >
+                  {history.length > 0 && (
+                    <Button variant="danger" size="sm" onClick={() => void clearHistory()}>
+                      Clear History
+                    </Button>
+                  )}
+                  <Button variant="secondary" size="sm" onClick={() => setActiveDrawer('none')}>
                     Close
-                  </button>
+                  </Button>
                 </div>
               </div>
 
-              {history.length === 0 ? (
-                <div className="p-8 rounded-2xl bg-background-dark-secondary dark:bg-[#111C32] border border-background-dark-border dark:border-[#1F2E4A] text-center text-xs text-text-dark-muted">
-                  No browsing history recorded yet.
-                </div>
+              {filteredHistory.length === 0 ? (
+                <Card variant="secondary">
+                  <EmptyState
+                    icon={<HistoryIcon size={20} />}
+                    title={history.length === 0 ? 'No browsing history recorded yet' : 'No matching history entries'}
+                    description={
+                      history.length === 0
+                        ? 'Pages you visit in the isolated browser will appear here.'
+                        : 'Try clearing your filter query.'
+                    }
+                  />
+                </Card>
               ) : (
                 <div className="space-y-2">
-                  {history.map((entry) => (
+                  {filteredHistory.map((entry) => (
                     <button
                       key={entry.id}
                       type="button"
                       onClick={() => activeTab && void navigate(activeTab.id, entry.url)}
-                      className="w-full flex items-center justify-between gap-3 p-3 rounded-xl bg-background-dark-secondary dark:bg-[#111C32] border border-background-dark-border dark:border-[#1F2E4A] hover:border-accent-primary/40 text-left"
+                      className="w-full flex items-center justify-between gap-3 p-3 rounded-xl bg-surface-secondary border border-surface-border hover:border-accent-primary/45 hover:bg-surface-hover/40 text-left transition-colors"
                     >
                       <div className="flex-1 min-w-0">
-                        <p className="text-xs font-semibold text-text-dark-primary dark:text-[#F3F6FC] truncate">
+                        <p className="text-xs font-semibold text-content-primary truncate">
                           {entry.title}
                         </p>
-                        <p className="text-[11px] font-mono text-text-dark-muted truncate">
+                        <p className="text-[11px] font-mono text-content-muted truncate">
                           {entry.url}
                         </p>
                       </div>
                       <div className="text-right shrink-0">
-                        <p className="text-[11px] text-text-dark-muted">
+                        <p className="text-[11px] text-content-muted">
                           {entry.visitCount} visit{entry.visitCount === 1 ? '' : 's'}
                         </p>
-                        <p className="text-[10px] text-text-dark-muted">
+                        <p className="text-[10px] text-content-muted">
                           {new Date(entry.visitedAt).toLocaleString()}
                         </p>
                       </div>
@@ -637,40 +696,32 @@ export const BrowserPage: React.FC = () => {
         {/* Error / Crash Recovery Screen */}
         {activeDrawer === 'none' && showErrorOrCrash && activeTab && (
           <div className="flex flex-col items-center justify-center h-full p-8">
-            <div className="max-w-md w-full rounded-2xl bg-background-dark-secondary dark:bg-[#111C32] border border-red-500/30 p-6 space-y-4 text-center">
-              <div className="w-12 h-12 rounded-2xl bg-red-500/15 text-red-400 flex items-center justify-center mx-auto">
+            <Card variant="secondary" className="max-w-md w-full border-status-danger/35 p-6 space-y-4 text-center">
+              <div className="w-12 h-12 rounded-2xl bg-status-danger/15 text-status-danger flex items-center justify-center mx-auto">
                 <AlertTriangle className="w-6 h-6" />
               </div>
-              <h2 className="text-base font-bold text-text-dark-primary dark:text-[#F3F6FC]">
+              <h2 className="text-base font-bold text-content-primary">
                 {activeTab.crashed ? 'Web Page Process Stopped' : 'Unable to Load Page'}
               </h2>
-              <p className="text-xs text-text-dark-muted break-words">{activeTab.error}</p>
+              <p className="text-xs text-content-muted break-words">{activeTab.error}</p>
               <div className="flex items-center justify-center gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => void reload(activeTab.id)}
-                  className="px-4 py-2 rounded-xl bg-accent-primary hover:bg-accent-primary/90 text-xs font-medium text-white"
-                >
+                <Button variant="primary" size="md" onClick={() => void reload(activeTab.id)}>
                   Reload Page
-                </button>
+                </Button>
                 {activeTab.canGoBack && (
-                  <button
-                    type="button"
-                    onClick={() => void goBack(activeTab.id)}
-                    className="px-4 py-2 rounded-xl bg-background-dark-elevated dark:bg-[#16243A] text-xs font-medium text-text-dark-primary"
-                  >
+                  <Button variant="secondary" size="md" onClick={() => void goBack(activeTab.id)}>
                     Go Back
-                  </button>
+                  </Button>
                 )}
-                <button
-                  type="button"
+                <Button
+                  variant="ghost"
+                  size="md"
                   onClick={() => void navigate(activeTab.id, 'about:blank')}
-                  className="px-4 py-2 rounded-xl bg-background-dark-elevated dark:bg-[#16243A] text-xs font-medium text-text-dark-muted hover:text-text-dark-primary"
                 >
                   Start Page
-                </button>
+                </Button>
               </div>
-            </div>
+            </Card>
           </div>
         )}
 
@@ -682,10 +733,10 @@ export const BrowserPage: React.FC = () => {
                 <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-accent-primary/20 to-accent-secondary/20 border border-accent-primary/30 flex items-center justify-center mx-auto">
                   <Globe className="w-7 h-7 text-accent-primary" />
                 </div>
-                <h1 className="text-2xl font-bold text-text-dark-primary dark:text-[#F3F6FC]">
+                <h1 className="text-2xl font-bold text-content-primary">
                   DownloadHub Embedded Browser
                 </h1>
-                <p className="text-xs text-text-dark-muted max-w-md mx-auto">
+                <p className="text-xs text-content-muted max-w-md mx-auto leading-relaxed">
                   Browse directly with isolated session storage. File downloads and magnet links
                   are automatically captured into DownloadHub.
                 </p>
@@ -693,27 +744,29 @@ export const BrowserPage: React.FC = () => {
 
               <form onSubmit={handleStartSearchSubmit} className="max-w-xl mx-auto">
                 <div className="relative">
-                  <Search className="w-4 h-4 text-text-dark-muted absolute left-4 top-3.5" />
+                  <Search className="w-4 h-4 text-content-muted absolute left-4 top-3.5" />
                   <input
                     type="text"
                     aria-label="Start page search or URL"
                     value={startSearchInput}
                     onChange={(e) => setStartSearchInput(e.target.value)}
                     placeholder="Search the web or enter https:// address..."
-                    className="w-full pl-11 pr-24 py-3 rounded-2xl bg-background-dark-secondary dark:bg-[#111C32] border border-background-dark-border dark:border-[#1F2E4A] text-sm text-text-dark-primary dark:text-[#F3F6FC] placeholder-text-dark-muted focus:outline-none focus:border-accent-primary/50 shadow-sm"
+                    className="w-full pl-11 pr-24 py-3 rounded-2xl bg-surface-card border border-surface-border text-sm text-content-primary placeholder:text-content-muted focus:outline-none focus:border-accent-primary shadow-card"
                   />
-                  <button
+                  <Button
                     type="submit"
-                    className="absolute right-2 top-2 px-4 py-1.5 rounded-xl bg-accent-primary hover:bg-accent-primary/90 text-xs font-medium text-white"
+                    variant="primary"
+                    size="sm"
+                    className="absolute right-2 top-2 rounded-xl px-4"
                   >
                     Open
-                  </button>
+                  </Button>
                 </div>
               </form>
 
               {bookmarks.length > 0 && (
                 <div>
-                  <h2 className="text-xs font-bold uppercase tracking-wider text-text-dark-muted mb-3">
+                  <h2 className="text-xs font-bold uppercase tracking-wider text-content-muted mb-3">
                     Bookmarks
                   </h2>
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
@@ -722,15 +775,15 @@ export const BrowserPage: React.FC = () => {
                         key={bm.id}
                         type="button"
                         onClick={() => activeTab && void navigate(activeTab.id, bm.url)}
-                        className="p-3 rounded-xl bg-background-dark-secondary dark:bg-[#111C32] border border-background-dark-border dark:border-[#1F2E4A] hover:border-accent-primary/40 text-left transition-all group"
+                        className="p-3 rounded-xl bg-surface-card border border-surface-border hover:border-accent-primary/45 text-left transition-all group shadow-card"
                       >
                         <div className="flex items-center justify-between">
-                          <span className="text-xs font-bold text-text-dark-primary dark:text-[#F3F6FC] group-hover:text-accent-primary truncate">
+                          <span className="text-xs font-bold text-content-primary group-hover:text-accent-primary truncate">
                             {bm.title}
                           </span>
                           <Star className="w-3 h-3 text-amber-400 fill-amber-400 shrink-0 ml-2" />
                         </div>
-                        <p className="text-[11px] font-mono text-text-dark-muted mt-1 truncate">
+                        <p className="text-[11px] font-mono text-content-muted mt-1 truncate">
                           {bm.url}
                         </p>
                       </button>
@@ -740,7 +793,7 @@ export const BrowserPage: React.FC = () => {
               )}
 
               <div>
-                <h2 className="text-xs font-bold uppercase tracking-wider text-text-dark-muted mb-3">
+                <h2 className="text-xs font-bold uppercase tracking-wider text-content-muted mb-3">
                   Quick Access Sites
                 </h2>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
@@ -749,28 +802,26 @@ export const BrowserPage: React.FC = () => {
                       key={link.name}
                       type="button"
                       onClick={() => activeTab && void navigate(activeTab.id, link.url)}
-                      className="p-4 rounded-xl bg-background-dark-secondary dark:bg-[#111C32] border border-background-dark-border dark:border-[#1F2E4A] hover:border-accent-primary/40 text-left transition-all group"
+                      className="p-4 rounded-xl bg-surface-card border border-surface-border hover:border-accent-primary/45 text-left transition-all group shadow-card"
                     >
                       <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold text-text-dark-primary dark:text-[#F3F6FC] group-hover:text-accent-primary">
+                        <span className="text-xs font-bold text-content-primary group-hover:text-accent-primary">
                           {link.name}
                         </span>
-                        <ExternalLink className="w-3 h-3 text-text-dark-muted group-hover:text-accent-primary" />
+                        <ExternalLink className="w-3 h-3 text-content-muted group-hover:text-accent-primary" />
                       </div>
-                      <p className="text-[11px] text-text-dark-muted mt-1">{link.desc}</p>
+                      <p className="text-[11px] text-content-muted mt-1">{link.desc}</p>
                     </button>
                   ))}
                 </div>
               </div>
 
-              <div className="p-4 rounded-2xl bg-accent-secondary/5 border border-accent-secondary/20 flex items-start gap-3">
+              <div className="p-4 rounded-2xl bg-accent-secondary/8 border border-accent-secondary/25 flex items-start gap-3">
                 <ShieldCheck className="w-5 h-5 text-accent-secondary shrink-0 mt-0.5" />
-                <div className="text-xs text-text-dark-muted">
-                  <strong className="text-text-dark-primary dark:text-[#F3F6FC]">
-                    Download Capture Active:
-                  </strong>{' '}
-                  Isolated Electron WebContentsView session with sandboxed rendering. Direct file
-                  downloads and magnet links are routed straight into aria2.
+                <div className="text-xs text-content-muted leading-relaxed">
+                  <strong className="text-content-primary">Download Capture Active:</strong> Isolated
+                  Electron WebContentsView session with sandboxed rendering. Direct file downloads
+                  and magnet links are routed straight into aria2.
                 </div>
               </div>
             </div>
@@ -779,7 +830,7 @@ export const BrowserPage: React.FC = () => {
 
         {/* Fallback notice under live WebContentsView */}
         {activeDrawer === 'none' && !showStartPage && !showErrorOrCrash && activeTab && (
-          <div className="flex items-center justify-center h-full text-xs text-text-dark-muted">
+          <div className="flex items-center justify-center h-full text-xs text-content-muted">
             {activeTab.isLoading ? `Loading ${activeTab.url}...` : `Active page: ${activeTab.url}`}
           </div>
         )}

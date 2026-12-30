@@ -1,0 +1,13 @@
+{
+  "protectedFiles": 110,
+  "changedProtectedFiles": [],
+  "electron": "45.8.2",
+  "betterSqlite3": "13.2.0",
+  "schemaMigrations": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ]
+}

@@ -75,6 +75,7 @@ export function validateScheduledTimestamp(rawScheduledAt: string, requireFuture
 export class DownloadSchedulerService {
   private timer: NodeJS.Timeout | null = null;
   private isChecking = false;
+  private currentCheck: Promise<ScheduledDownloadRecord[]> | null = null;
   private started = false;
   private readonly checkIntervalMs: number;
 
@@ -108,6 +109,11 @@ export class DownloadSchedulerService {
       clearInterval(this.timer);
       this.timer = null;
     }
+  }
+
+  async stopAndDrain(): Promise<void> {
+    this.stop();
+    await this.currentCheck;
   }
 
   listSchedules(): ScheduledDownloadRecord[] {
@@ -175,7 +181,16 @@ export class DownloadSchedulerService {
     return cancelled;
   }
 
-  async checkDueSchedules(now: Date = new Date()): Promise<ScheduledDownloadRecord[]> {
+  checkDueSchedules(now: Date = new Date()): Promise<ScheduledDownloadRecord[]> {
+    if (this.currentCheck) return Promise.resolve([]);
+    const operation = this.performCheck(now);
+    this.currentCheck = operation;
+    const clear = () => { if (this.currentCheck === operation) this.currentCheck = null; };
+    void operation.then(clear, clear);
+    return operation;
+  }
+
+  private async performCheck(now: Date): Promise<ScheduledDownloadRecord[]> {
     if (this.isChecking) return [];
     this.isChecking = true;
 

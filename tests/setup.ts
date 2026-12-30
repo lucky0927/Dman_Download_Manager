@@ -58,9 +58,9 @@ if (typeof window !== 'undefined') {
   window.electronAPI = {
     platform: 'linux',
     versions: {
-      node: '20.18.3',
-      chrome: '130.0.0',
-      electron: '33.4.11',
+      node: process.versions.node,
+      chrome: process.versions.chrome || '',
+      electron: process.versions.electron || '',
       app: '1.0.0',
     },
     minimize: async () => {},

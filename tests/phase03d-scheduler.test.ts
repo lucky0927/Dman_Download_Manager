@@ -1,3 +1,4 @@
+import { ipcAuthorization, trustedIpcEvent } from './helpers/ipc';
 // @vitest-environment node
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import type { IpcMain } from 'electron';
@@ -277,6 +278,7 @@ describe('Phase 03D - Persistent Download Scheduler', () => {
     // Verify IPC handler rejects invalid schedule creation
     const handlers = new Map<string, (...args: unknown[]) => unknown>();
     registerIpcHandlers({
+      authorization: ipcAuthorization,
       ipcMain: {
         handle: (ch: string, fn: (...args: unknown[]) => unknown) => {
           handlers.set(ch, fn);
@@ -302,9 +304,9 @@ describe('Phase 03D - Persistent Download Scheduler', () => {
     });
 
     expect(() =>
-      handlers.get('scheduler:create')!({}, { url: 'ftp://invalid-no-time', scheduledAt: '' })
+      handlers.get('scheduler:create')!(trustedIpcEvent, { url: 'ftp://invalid-no-time', scheduledAt: '' })
     ).toThrow();
-    const listed = handlers.get('scheduler:list')!() as unknown[];
+    const listed = handlers.get('scheduler:list')!(trustedIpcEvent) as unknown[];
     expect(listed.length).toBeGreaterThanOrEqual(2);
   });
 });

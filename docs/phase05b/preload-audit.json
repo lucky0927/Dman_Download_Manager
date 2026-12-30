@@ -1,0 +1,12 @@
+{
+  "sha256": "2d8c437cb989a0a39a9209316935bc9de17df2ed8197018df68491c9849bfcab",
+  "runtimeRequires": [
+    "electron"
+  ],
+  "unsupportedGlobalsFound": [],
+  "processProperties": [
+    "platform",
+    "versions"
+  ],
+  "restrictedNamedBridge": true
+}
